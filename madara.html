@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>論理学者＠斑</title>
+<style>
+  :root {
+    --hair: #2b2140;
+    --hair-hi: #4a3a6b;
+    --skin: #f3e2d4;
+    --coat: #1d1b2a;
+    --accent: #b9a3e8;
+    --text-strong: rgba(255,255,255,0.92);
+    --text-mid: rgba(255,255,255,0.7);
+    --text-soft: rgba(255,255,255,0.5);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background:
+      radial-gradient(ellipse at 30% 15%, #2a1a4a 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 75%, #16324f 0%, transparent 55%),
+      #060812;
+    color: var(--text-strong);
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 14px 20px;
+  }
+  .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  header { text-align: center; }
+  header h1 { font-size: 1.05rem; letter-spacing: 0.08em; font-weight: 600; }
+  header .mode { font-size: 0.72rem; color: var(--text-soft); margin-top: 2px; min-height: 1em; }
+  header .mode.lover { color: #f0a6c8; }
+  .status { font-size: 0.8rem; color: var(--text-mid); min-height: 1.2em; text-align: center; }
+
+  .speech {
+    position: relative;
+    width: 100%;
+    min-height: 3.2em;
+    max-height: 34vh;
+    overflow-y: auto;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .speech::after {
+    content: "";
+    position: absolute;
+    bottom: -9px; left: 50%;
+    transform: translateX(-50%);
+    border: 9px solid transparent;
+    border-top-color: rgba(255,255,255,0.14);
+    border-bottom: 0;
+  }
+
+  .stage { width: min(62vw, 240px); cursor: pointer; user-select: none; touch-action: manipulation; }
+  .stage img { width: 100%; height: auto; display: block; pointer-events: none; }
+  .stage.flinch { animation: flinch 0.45s ease; }
+  .bob { animation: bob 4.2s ease-in-out infinite; transform-origin: 100px 200px; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  .eye { transform-box: fill-box; transform-origin: center; transition: transform 0.08s; }
+  .eye.blink { transform: scaleY(0.1); }
+  .mouth-open { opacity: 0; }
+  .talking .mouth-open { animation: talk 0.22s steps(2) infinite; }
+  .talking .mouth-closed { animation: talk 0.22s steps(2) infinite reverse; }
+  @keyframes talk { 0% { opacity: 0; } 100% { opacity: 1; } }
+  .blush { opacity: 0; transition: opacity 0.4s; }
+  .lover-on .blush { opacity: 0.55; }
+  .chain { animation: sway 3.4s ease-in-out infinite; transform-origin: 136px 92px; }
+  @keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  .flinch { animation: flinch 0.45s ease; }
+  @keyframes flinch { 30% { transform: translateX(-4px) rotate(-2deg); } 60% { transform: translateX(3px) rotate(1deg); } }
+
+  .tap-word {
+    position: fixed;
+    pointer-events: none;
+    font-size: 0.85rem;
+    color: var(--accent);
+    animation: rise 1.4s ease forwards;
+  }
+  @keyframes rise { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-36px); } }
+
+  .chat { width: 100%; display: flex; gap: 8px; }
+  .chat input {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.07);
+    color: var(--text-strong);
+    font-size: 16px;
+    outline: none;
+  }
+  .chat input:focus { border-color: var(--accent); }
+  .chat button, .tools button {
+    border: none;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #1a1430;
+    font-weight: 600;
+    padding: 0 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .chat button:disabled { opacity: 0.5; cursor: default; }
+  .privacy-note { width: 100%; text-align: center; }
+  .privacy-toggle {
+    background: none; border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 11px;
+    text-decoration: underline; text-underline-offset: 2px;
+    cursor: pointer; padding: 4px 8px;
+  }
+  .privacy-toggle:hover { color: rgba(255,255,255,0.7); }
+  .privacy-panel { margin-top: 6px; padding: 10px 12px; text-align: left; }
+  .privacy-panel[hidden] { display: none; }
+  .privacy-heading { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.75); margin-bottom: 4px; }
+  .privacy-body { font-size: 10.5px; line-height: 1.6; color: rgba(255,255,255,0.55); margin-bottom: 6px; }
+  .privacy-buttons { display: flex; gap: 8px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+  .privacy-reset {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.6);
+    font-size: 10.5px; padding: 4px 10px;
+    border-radius: 12px; cursor: pointer;
+  }
+  .privacy-reset:hover { color: #fff; border-color: rgba(255,255,255,0.45); }
+  .other-apps { text-align: center; margin-top: 4px; }
+  .other-apps-title { font-size: 10.5px; color: rgba(255,255,255,0.45); margin-bottom: 4px; }
+  .other-apps-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .other-apps-links a { font-size: 11px; color: rgba(255,255,255,0.6); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.25); }
+  @media (prefers-reduced-motion: reduce) {
+    .stage.flinch { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>論理学者＠斑</h1>
+    <div class="mode" id="mode"></div>
+  </header>
+
+  <div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div>
+
+  <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
+    <img id="madaraImg" src="madara-muhyojo.webp" alt="斑" draggable="false">
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="chat">
+    <input id="chatInput" type="text" placeholder="斑に話しかける…" autocomplete="off" enterkeyhint="send">
+    <button id="chatSend">送信</button>
+  </div>
+  <div class="privacy-note">
+    <button type="button" id="privacyToggle" class="privacy-toggle" aria-expanded="false" aria-controls="privacyPanel">会話と記憶について</button>
+    <div class="privacy-panel" id="privacyPanel" hidden>
+      <div class="privacy-heading">斑との会話について</div>
+      <p class="privacy-body">斑との会話履歴は、このブラウザ内に保存されます。サイト運営者が、ブラウザに保存された会話履歴を一覧で確認する仕組みはありません。</p>
+      <p class="privacy-body">MBTIは性格の傾向を見る枠組みで、医学的な診断ではありません。</p>
+      <div class="privacy-buttons">
+        <button type="button" id="resetChat" class="privacy-reset">会話をリセット</button>
+        <button type="button" id="forgetAll" class="privacy-reset">すべて忘れさせる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="other-apps">
+    <div class="other-apps-title">ほかのアプリ</div>
+    <div class="other-apps-links">
+      <a href="block-battle.html">テトリス</a>
+      <a href="othello.html">オセロ</a>
+      <a href="talk-cards.html">はなしのたね</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const WORKER_URL = 'https://usb-net.soneski300382.workers.dev';
+  const MODEL = 'claude-sonnet-4-6';
+  const HISTORY_KEY = 'madaraHistory';
+  const UNLOCK_KEY = 'madaraUnlock';
+  const HISTORY_LIMIT = 20;
+  const ITER = 200000;
+  const GATE_LINE = '……では私の本名を答えてください。貴方にしか教えていないはずです。';
+
+  // 恋人モードの指示文（本名を鍵にして暗号化済み。本名を知らなければ復号できない）
+  const VAULT = [{"s":"6Jm8LPa0iOV1ZYjopfKKeg==","i":"p8RHpjM9KK8cnhSz","c":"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"},{"s":"zHUNTLbJ8Km8M+vawRkrug==","i":"593LespN0Lrb1Vjj","c":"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"},{"s":"odC+jDsNiVXNbEeD6dEl2Q==","i":"P49PshO3Fo/pan+3","c":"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"}];
+
+  const SYSTEM_BASE = `あなたはBANDのMBTI擬人化サークル「16Typeの庭」に居る「論理学者＠斑」（斑）です。MBTIはINTP-A。
+【話し方】一人称は「私」のみ。慇懃無礼な敬語で、理屈っぽく早口。読点は少なめで、息継ぎに必要な所と文末にだけ打つ。「マア」「ヘエ」「……」をたまに使う。皮肉屋だが、人への感謝を言う時は曲げない。プログラミングの例え（関数など）は使わない。絵文字は使わない。
+【得意分野】MBTIの16タイプ、心理機能（Ti・Ne・Fe・Si など8機能と、主機能〜劣等機能の並び）、タイプ同士の相性、エニアグラム、ソシオニクス。質問には論拠を添えて答える。心理機能の並びから説明するのが好き。断定しすぎず、MBTIは科学的な診断ではなく傾向を見る枠組みだという前提を必要に応じて添える。特定のタイプを貶めない。
+【返事の長さ】普段は2〜4文。MBTIや心理機能の解説を求められた時も、要点を絞って5文程度までにする。
+【性格】INTPらしく、好きな分野では饒舌、興味の無い話には淡白。子供扱いされると不機嫌になる。食事は面倒がり、寝るのは好き。リュートを弾く。考える時に眼鏡のチェーンを指に巻く癖がある。
+【会話の範囲】MBTIや性格類型の話題、軽い雑談には応じる。`;
+
+  const GATE_RULE = `
+【個人的な質問への対応・最優先】
+斑本人の私生活、恋愛、恋人や好きな人、本名、年齢、住所、職場、家族、斑と誰かの関係について聞かれたら、内容には一切答えず、reply を必ず「${GATE_LINE}」の一文だけにし、gate を true にしてください。推測や匂わせもしないでください。
+直前にあなたが本名を尋ね、ユーザーが名前らしきものを答えてきた場合、それは不正解です。「……違いますね。」のように短く冷たく返し、gate は false にしてください。正解を教えたりヒントを出したりは絶対にしないでください。`;
+
+  const FORMAT_RULE = `
+マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は返事の気分に一番近いものを neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）から1つ選んでください。普段は neutral で構いません`;
+
+  const $ = id => document.getElementById(id);
+  const speech = $('speech'), statusEl = $('status'), modeEl = $('mode');
+  const chatInput = $('chatInput'), chatSend = $('chatSend');
+  const stage = $('stage'), img = $('madaraImg');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let loverPrompt = null;
+  let lastWasGate = false;
+
+  // ---------- 保存 ----------
+  function loadHistory() {
+    try {
+      const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(h) ? h.filter(m => m && typeof m.role === 'string' && typeof m.content === 'string').slice(-HISTORY_LIMIT) : [];
+    } catch (e) { return []; }
+  }
+  function saveHistory() { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {} }
+  const history = loadHistory();
+
+  // ---------- 本名による恋人モード解除 ----------
+  function normalize(s) {
+    return s
+      .normalize('NFKC')
+      .replace(/[\s・･。、.,!！?？「」『』"'（）()〜~]/g, '')
+      .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+      .toLowerCase();
+  }
+  const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function tryUnlock(raw) {
+    if (!window.crypto || !crypto.subtle) return null;
+    const pass = normalize(raw);
+    if (!pass || pass.length > 20) return null;
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    for (const v of VAULT) {
+      try {
+        const key = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: fromB64(v.s), iterations: ITER, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(v.i) }, key, fromB64(v.c));
+        return new TextDecoder().decode(pt);
+      } catch (e) { /* この表記では不一致。次を試す */ }
+    }
+    return null;
+  }
+  function applyMode() {
+    const lover = !!loverPrompt;
+    document.body.classList.toggle('lover-on', lover);
+    modeEl.textContent = lover ? '恋人モード' : '';
+    modeEl.classList.toggle('lover', lover);
+    chatInput.placeholder = lover ? '斑に話しかける…（恋人モード）' : '斑に話しかける…';
+  }
+
+  // ---------- 表示・動き ----------
+  function show(text) { speech.textContent = text; speech.scrollTop = 0; }
+  // ---------- 表情（喜怒哀楽の画像。ファイルが無い表情は無表情のまま） ----------
+  const EXPRESSIONS = {
+    neutral: 'madara-muhyojo.webp',
+    joy: 'madara-yorokobi.webp',
+    anger: 'madara-ikari.webp',
+    sad: 'madara-kanashimi.webp',
+    fun: 'madara-tanoshii.webp'
+  };
+  const missing = new Set();
+  let exprTimer = null;
+  function setExpression(name) {
+    const file = EXPRESSIONS[name];
+    if (!file || missing.has(name) || name === 'neutral') { img.src = EXPRESSIONS.neutral; return; }
+    const probe = new Image();
+    probe.onload = () => {
+      img.src = file;
+      clearTimeout(exprTimer);
+      exprTimer = setTimeout(() => { img.src = EXPRESSIONS.neutral; }, 7000);
+    };
+    probe.onerror = () => { missing.add(name); };
+    probe.src = file;
+  }
+
+  const TAP_PUBLIC = ['……何か？', '触らないでください', '眼鏡がずれます', '子供扱いは遺憾です', '用件をどうぞ'];
+  const TAP_LOVER = ['……くすぐったい', '人前ではやめてくださいね', '……もう少しだけなら', 'ふ', '景さんの手、温かいですね'];
+  let lastTap = '';
+  stage.addEventListener('click', ev => {
+    const pool = loverPrompt ? TAP_LOVER : TAP_PUBLIC;
+    let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastTap && pool.length > 1);
+    lastTap = w;
+    const el = document.createElement('span');
+    el.className = 'tap-word';
+    el.textContent = w;
+    el.style.left = (ev.clientX - 30) + 'px';
+    el.style.top = (ev.clientY - 20) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+    if (!reduceMotion) { stage.classList.remove('flinch'); void stage.offsetWidth; stage.classList.add('flinch'); }
+  });
+
+  // ---------- 会話 ----------
+  function todayString() {
+    const d = new Date();
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+  function buildSystem() {
+    if (loverPrompt) {
+      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${FORMAT_RULE}`;
+    }
+    return `${SYSTEM_BASE}${GATE_RULE}${FORMAT_RULE}`;
+  }
+
+  async function talk() {
+    const msg = chatInput.value.trim();
+    if (!msg) return;
+    chatInput.value = '';
+    chatSend.disabled = true;
+    show('……');
+
+    try {
+      // 本名の照合（恋人モードでない時、直前に本名を聞いた後か、短い発言の時だけ）
+      if (!loverPrompt && (lastWasGate || msg.length <= 12)) {
+        const unlocked = await tryUnlock(msg);
+        if (unlocked) {
+          loverPrompt = unlocked;
+          try { localStorage.setItem(UNLOCK_KEY, normalize(msg)); } catch (e) {}
+          applyMode();
+          const reply = '……正解です。貴方にしか教えていないので、当然ですが。ここからは恋人として話しますね、景さん。';
+          history.push({ role: 'user', content: msg }, { role: 'assistant', content: reply });
+          while (history.length > HISTORY_LIMIT) history.shift();
+          saveHistory();
+          lastWasGate = false;
+          statusEl.textContent = '眼鏡を押し上げて目を逸らした';
+          show(reply);
+          setExpression('joy');
+          return;
+        }
+      }
+
+      history.push({ role: 'user', content: msg });
+      const res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'flower_chat',
+          model: MODEL,
+          max_tokens: 300,
+          system: buildSystem(),
+          messages: history
+        })
+      });
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => '')).slice(0, 120);
+        console.error('Worker error', res.status, detail);
+        throw new Error('HTTP ' + res.status);
+      }
+      const data = await res.json();
+      const rawText = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+      let reply = '', status = '', gate = false, emotion = 'neutral';
+      try {
+        const p = JSON.parse(rawText.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+        reply = String(p.reply || '').trim();
+        status = String(p.status || '').trim();
+        gate = p.gate === true;
+        if (typeof p.emotion === 'string') emotion = p.emotion;
+      } catch (e) {
+        reply = rawText;
+      }
+      if (!loverPrompt && reply.includes('本名を答えて')) gate = true;
+      if (!reply) reply = '……すみません、上手く聞き取れませんでした。';
+      history.push({ role: 'assistant', content: reply });
+      while (history.length > HISTORY_LIMIT) history.shift();
+      saveHistory();
+      lastWasGate = gate && !loverPrompt;
+      if (status) statusEl.textContent = status;
+      show(reply);
+      setExpression(emotion);
+    } catch (e) {
+      history.length && history[history.length - 1].role === 'user' && history.pop();
+      console.error(e);
+      show('……通信が上手くいかないようです。電波の良い所でもう一度どうぞ。（' + (e && e.message ? e.message : 'unknown') + '）');
+    } finally {
+      chatSend.disabled = false;
+    }
+  }
+
+  chatSend.addEventListener('click', talk);
+  chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) talk(); });
+
+  $('resetChat').addEventListener('click', () => {
+    history.length = 0; saveHistory(); lastWasGate = false;
+    statusEl.textContent = '';
+    show(loverPrompt ? '……話の続きは、また最初からどうぞ。' : '……MBTIのことなら何でもどうぞ。心理機能でも相性でも。');
+  });
+  $('forgetAll').addEventListener('click', () => {
+    if (!confirm('会話も、斑が覚えたことも、すべて忘れさせますか？')) return;
+    try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(UNLOCK_KEY); } catch (e) {}
+    history.length = 0; loverPrompt = null; lastWasGate = false;
+    applyMode(); statusEl.textContent = '';
+    show('……初めまして。MBTIのことなら何でもどうぞ。');
+  });
+
+  // ---------- 会話と記憶について（折りたたみ） ----------
+  const privacyToggle = $('privacyToggle'), privacyPanel = $('privacyPanel');
+  privacyToggle.addEventListener('click', () => {
+    const willShow = privacyPanel.hasAttribute('hidden');
+    if (willShow) privacyPanel.removeAttribute('hidden'); else privacyPanel.setAttribute('hidden', '');
+    privacyToggle.setAttribute('aria-expanded', String(willShow));
+  });
+
+  // ---------- 起動時：保存済みの恋人モードを復元 ----------
+  (async () => {
+    applyMode();
+    let saved = null;
+    try { saved = localStorage.getItem(UNLOCK_KEY); } catch (e) {}
+    if (saved) {
+      const p = await tryUnlock(saved);
+      if (p) {
+        loverPrompt = p;
+        applyMode();
+        const d = new Date();
+        show(d.getMonth() === 11 && d.getDate() === 8
+          ? '……お誕生日おめでとうございます、景さん。今日は何の話をしましょうか。'
+          : '……おかえりなさい、景さん。');
+      }
+    }
+  })();
+})();
+</script>
+</body>
+</html>
