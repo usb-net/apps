@@ -366,9 +366,9 @@
   const WEATHER_WORDS = /天気|気温|雨|雪|晴れ|曇|傘|寒い|暑い|降る|台風|風が|洗濯/;
   const WMO = {0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'弱い霧雨',53:'霧雨',55:'強い霧雨',56:'着氷性の霧雨',57:'着氷性の霧雨',61:'小雨',63:'雨',65:'強い雨',66:'着氷性の雨',67:'着氷性の強い雨',71:'小雪',73:'雪',75:'大雪',77:'霧雪',80:'にわか雨',81:'強いにわか雨',82:'激しいにわか雨',85:'にわか雪',86:'強いにわか雪',95:'雷雨',96:'雹を伴う雷雨',99:'激しい雹を伴う雷雨'};
   function extractPlace(text) {
-    const m = text.match(/([^\s、。？?！!]{1,12}?)(?:の|って|は)(?:今日の|明日の|今の)?(?:天気|気温)/);
+    const m = text.match(/([^\s、。？?！!]{1,12}?)(?:の|って|は)?(?:今日の|明日の|今の)?(?:天気|気温)/);
     if (!m) return null;
-    const p = m[1].replace(/^(今日|明日|今|そっち|こっち|そちら|こちら|ここ|今週)$/, '');
+    const p = m[1].replace(/^(今日|明日|今週|今)の?/, '').replace(/(今日|明日|今週|今)$/, '').replace(/^(そっち|こっち|そちら|こちら|ここ)$/, '');
     return p || null;
   }
   function getPosition() {
@@ -380,19 +380,30 @@
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 30 * 60 * 1000 });
     });
   }
-  async function geocode(name) {
+  async function geocode1(name) {
     const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=' + encodeURIComponent(name));
     const j = await r.json();
     const g = j.results && j.results[0];
     if (!g) return null;
     return { lat: g.latitude, lon: g.longitude, label: [g.admin1, g.name].filter(Boolean).join(' ') };
   }
+  async function geocode(name) {
+    // 「渋谷区」「新宿区」のように区・市などが付くと見つからない地名があるので、外してもう一度探す
+    return (await geocode1(name)) || (/.[区市町村都府県]$/.test(name) ? await geocode1(name.slice(0, -1)) : null);
+  }
+  // 中継サーバーが天気の言葉に反応して独自の返事を返すため、送信時だけ天気の言葉の間に見えない文字を挟む
+  function shield(s) {
+    return String(s).replace(new RegExp(WEATHER_WORDS.source, 'g'), w => [...w].join('\u200b'));
+  }
   async function weatherContext(text) {
     if (!WEATHER_WORDS.test(text)) return '';
     let place = null;
     const name = extractPlace(text);
     try {
-      if (name) place = await geocode(name);
+      if (name) {
+        place = await geocode(name);
+        if (!place) return `\n【天気情報】「${name}」という地名が見つからず、天気を取得できませんでした。天気を推測で答えず、別の書き方（市や区を外す、近くの大きな地名にする等）で聞き直すよう、斑の口調で短く案内してください。`;
+      }
       if (!place) place = await getPosition();
     } catch (e) {
       return '\n【天気情報】位置情報が使えなかったため、天気を取得できませんでした。天気を聞かれたら、位置情報を許可するか「〇〇の天気」と地名を入れて聞くよう、斑の口調で短く案内してください。天気を推測で答えないでください。';
@@ -458,7 +469,7 @@
           model: MODEL,
           max_tokens: 300,
           system: buildSystem() + weatherExtra,
-          messages: history
+          messages: history.map(m => m.role === 'user' ? { role: m.role, content: shield(m.content) } : m)
         })
       });
       if (!res.ok) {
