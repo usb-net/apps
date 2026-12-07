@@ -175,6 +175,22 @@
   }
   .tarot-btn:hover { color: #fff; border-color: rgba(255,255,255,0.5); }
   .tarot-btn:disabled { opacity: .4; cursor: default; }
+  .tool-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .tool { width: 100%; margin-top: 10px; text-align: center; }
+  .tool[hidden] { display: none; }
+  .tool-title { font-size: 12px; color: rgba(255,255,255,0.75); margin-bottom: 8px; }
+  .tool-note { font-size: 10.5px; color: rgba(255,255,255,0.4); margin-top: 8px; }
+  .type-label { font-size: 11px; color: rgba(255,255,255,0.5); margin: 6px 0 4px; }
+  .type-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .type-grid button, .quiz-opts button {
+    background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px; font-size: 12px; padding: 6px 0; cursor: pointer; }
+  .type-grid button.on { background: #b9a3e8; color: #1d1533; border-color: #b9a3e8; font-weight: 700; }
+  .tool-go { margin-top: 10px; background: #b9a3e8; color: #1d1533; border: 0; border-radius: 14px; font-size: 13px; font-weight: 700; padding: 7px 22px; cursor: pointer; }
+  .tool-go:disabled { opacity: .4; cursor: default; }
+  .quiz-q { font-size: 13.5px; color: #fff; line-height: 1.6; margin: 4px 0 10px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opts button { padding: 10px 12px; font-size: 13px; text-align: left; line-height: 1.5; }
   .tarot { width: 100%; margin-top: 10px; text-align: center; }
   .tarot[hidden] { display: none; }
   .tarot-q { font-size: 11.5px; color: rgba(255,255,255,0.6); margin-bottom: 8px; }
@@ -224,7 +240,23 @@
     <button id="chatSend">送信</button>
   </div>
   <div class="ai-note">AIで動いているため、間違ったことを言う場合があります。</div>
-  <button type="button" class="tarot-btn" id="tarotBtn">タロットで占ってもらう</button>
+  <div class="tool-row">
+    <button type="button" class="tarot-btn" id="tarotBtn">タロット</button>
+    <button type="button" class="tarot-btn" id="compatBtn">相性チェック</button>
+    <button type="button" class="tarot-btn" id="quizBtn">ミニ診断</button>
+  </div>
+  <div class="tool" id="compat" hidden>
+    <div class="tool-title">2つのタイプを選んでください</div>
+    <div class="type-label">ひとつ目</div><div class="type-grid" id="typeA"></div>
+    <div class="type-label">ふたつ目</div><div class="type-grid" id="typeB"></div>
+    <button type="button" class="tool-go" id="compatGo" disabled>斑に聞く</button>
+  </div>
+  <div class="tool" id="quiz" hidden>
+    <div class="tool-title" id="quizTitle"></div>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="tool-note">8〜12問の遊び用です。正式な診断ではありません。</div>
+  </div>
   <div class="tarot" id="tarot" hidden>
     <div class="tarot-q" id="tarotQ"></div>
     <div class="tarot-row" id="tarotRow"></div>
@@ -419,7 +451,11 @@
 
   // ---------- 1分放置で寝る ----------
   const SLEEP_FILE = 'madara-sleep.webp';
-  const IDLE_MS = 60000;
+  function hourNow() { return new Date().getHours(); }
+  function isLateNight() { const h = hourNow(); return h >= 2 && h < 5; }
+  function isMorning() { const h = hourNow(); return h >= 5 && h < 9; }
+  const idleMs = () => isLateNight() ? 30000 : 60000;   // 深夜は寝落ちが早い
+  let wokeAt = 0;
   const zzz = $('zzz');
   let asleep = false, idleTimer = null;
   function goSleep() {
@@ -436,13 +472,14 @@
   function wake() {
     if (!asleep) return;
     asleep = false;
+    wokeAt = Date.now();
     img.src = EXPRESSIONS.neutral;
     zzz.hidden = true;
   }
   function resetIdle() {
     wake();
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(goSleep, IDLE_MS);
+    idleTimer = setTimeout(goSleep, idleMs());
   }
   ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev =>
     document.addEventListener(ev, resetIdle, { passive: true, capture: true }));
@@ -450,12 +487,15 @@
 
   const TAP_PUBLIC = ['……何か？', '触らないでください', '眼鏡がずれます', '子供扱いは遺憾です', '用件をどうぞ'];
   const TAP_LOVER = ['……くすぐったい', '人前ではやめてくださいね', '……もう少しだけなら', 'ふ', '景さんの手、温かいですね'];
+  const WAKE_PUBLIC = ['……寝てません', '起きてます。目を閉じて考えていただけです', '……今のは瞑想です', '寝てませんけど何か？', '……充電中だったので'];
+  const WAKE_LOVER = ['……寝てません、景さん', '……あと五分だけ', '起きてます。目を閉じていただけです', '……景さんの手だと思ったら起きました'];
   let lastTap = '';
   stage.addEventListener('click', ev => {
-    const pool = loverPrompt ? TAP_LOVER : TAP_PUBLIC;
+    const justWoke = Date.now() - wokeAt < 800;   // 寝ていた斑をこのタップで起こした
+    const pool = justWoke ? (loverPrompt ? WAKE_LOVER : WAKE_PUBLIC) : (loverPrompt ? TAP_LOVER : TAP_PUBLIC);
     let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastTap && pool.length > 1);
     lastTap = w;
-    if (Math.random() < 0.35) setExpression('peace', 3000);
+    if (!justWoke && Math.random() < 0.35) setExpression('peace', 3000);
     const el = document.createElement('span');
     el.className = 'tap-word';
     el.textContent = w;
@@ -530,11 +570,18 @@
     const d = new Date();
     return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
   }
+  function timeNote() {
+    const h = hourNow();
+    if (isLateNight()) return `\n【時間帯】今は深夜${h}時台。斑は眠い。返事の最初に眠そうな一言を短く入れる（毎回同じ言い回しにしない）。内容はいつも通りきちんと答える。` +
+      (loverPrompt ? 'こんな時間まで起きている景さんに、早く寝るよう小言を一言添える。' : '');
+    if (isMorning()) return `\n【時間帯】今は朝${h}時台。斑は朝に弱く、少し不機嫌でそっけない。ただし失礼にはならない程度にし、質問にはきちんと答える。`;
+    return '';
+  }
   function buildSystem() {
     if (loverPrompt) {
-      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${FORMAT_RULE}`;
+      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${FORMAT_RULE}`;
     }
-    return `${SYSTEM_BASE}${GATE_RULE}${FORMAT_RULE}`;
+    return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${FORMAT_RULE}`;
   }
 
   // ---------- タロット（78枚。[名前, 正位置, 逆位置]） ----------
@@ -683,7 +730,7 @@
       });
       tarotRow.appendChild(slot);
     });
-    tarotEl.hidden = false;
+    showTool(tarotEl);
     statusEl.textContent = 'カードを切っている';
     show(loverPrompt ? '……では三枚どうぞ。左から過去、現在、未来です。景さんの手でめくってください。'
                      : '……では三枚どうぞ。左から過去、現在、未来です。めくるのはご自分で。');
@@ -698,7 +745,7 @@
 ${detail}
 斑として読んでください。三枚それぞれにカード名と正逆を明記して短く触れ、全体としての読みと、今日からできる小さな行動を一つ添えてください。全体で6文程度。占いを信じ込んではいないが、象徴の読み解きとして面白がって真面目に読む。占いは振り返りのための遊びで予言ではない、という趣旨は軽く一言なら入れてよい（説教くさくしない、毎回は不要）。上に書いたカードの意味から外れたことを断定しない。恋愛や仕事の質問でも、ユーザー自身についての占いなので答えてよい（gate は false）。`;
     await send(msg, extra, 600);
-    tarotHint.textContent = 'もう一度占うときは、下のボタンか「占って」と送ってください';
+    tarotHint.textContent = 'もう一度占うときは、タロットのボタンか「占って」と送ってください';
     tarotBusy = false;
     tarotBtn.disabled = false;
   }
@@ -713,7 +760,129 @@ ${detail}
   });
   renderLog();
 
+
+  // ---------- 道具パネルの切り替え ----------
+  const compatEl = $('compat'), quizEl = $('quiz'), compatBtn = $('compatBtn'), quizBtn = $('quizBtn');
+  function anyBusy() { return tarotBusy || chatSend.disabled; }
+  function showTool(el) {
+    [tarotEl, compatEl, quizEl].forEach(x => { if (x !== el) x.hidden = true; });
+    if (el) el.hidden = false;
+  }
+
+  // ---------- 相性チェック ----------
+  const STACKS = {
+    INTJ: 'Ni-Te-Fi-Se', INTP: 'Ti-Ne-Si-Fe', ENTJ: 'Te-Ni-Se-Fi', ENTP: 'Ne-Ti-Fe-Si',
+    INFJ: 'Ni-Fe-Ti-Se', INFP: 'Fi-Ne-Si-Te', ENFJ: 'Fe-Ni-Se-Ti', ENFP: 'Ne-Fi-Te-Si',
+    ISTJ: 'Si-Te-Fi-Ne', ISFJ: 'Si-Fe-Ti-Ne', ESTJ: 'Te-Si-Ne-Fi', ESFJ: 'Fe-Si-Ne-Ti',
+    ISTP: 'Ti-Se-Ni-Fe', ISFP: 'Fi-Se-Ni-Te', ESTP: 'Se-Ti-Fe-Ni', ESFP: 'Se-Fi-Te-Ni',
+  };
+  const TYPES = Object.keys(STACKS);
+  const pick = { A: null, B: null };
+  function buildGrid(id, key) {
+    const g = $(id);
+    TYPES.forEach(ty => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = ty;
+      b.addEventListener('click', () => {
+        pick[key] = ty;
+        g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+        $('compatGo').disabled = !(pick.A && pick.B);
+      });
+      g.appendChild(b);
+    });
+  }
+  buildGrid('typeA', 'A'); buildGrid('typeB', 'B');
+  compatBtn.addEventListener('click', () => {
+    if (anyBusy()) return;
+    showTool(compatEl.hidden ? compatEl : null);
+  });
+  $('compatGo').addEventListener('click', async () => {
+    if (anyBusy() || !pick.A || !pick.B) return;
+    const a = pick.A, b = pick.B;
+    const msg = `［相性チェック］${a} × ${b}`;
+    const extra = `\n【相性チェック・最優先】ユーザーがボタンで2つのタイプを選び、相性の解説を求めています。これは斑への個人的な質問ではありません（gate は false）。
+${a}：${STACKS[a]}（主機能-補助機能-第三機能-劣等機能）
+${b}：${STACKS[b]}（同上）
+心理機能の並びを根拠に、斑の口調で解説してください。噛み合う点、すれ違いやすい点、うまく付き合うコツを一つずつ。同じタイプ同士の場合はその前提で。全体で6文程度。相性に良し悪しの断定はせず、個人差があることは必要なら一言だけ。特定のタイプを貶めない。`;
+    showTool(null);
+    await send(msg, extra, 600);
+  });
+
+  // ---------- ミニ診断（8問・遊び用） ----------
+  const QUIZ = [
+    { ax: 'EI', q: '休日の過ごし方で、元気が戻るのは？', a: ['人と会って話す・出かける', 'ひとりで好きなことをする'] },
+    { ax: 'EI', q: '考えをまとめる時は？', a: ['話しながらまとまっていく', '頭の中でまとめてから話す'] },
+    { ax: 'SN', q: '新しいことを覚える時、気になるのは？', a: ['具体的な手順や実例', '全体の仕組みや応用の可能性'] },
+    { ax: 'SN', q: '会話で盛り上がりやすいのは？', a: ['実際にあった出来事や体験の話', 'もしもの話や抽象的な考え'] },
+    { ax: 'TF', q: '友人の相談を受けた時、まず考えるのは？', a: ['何が原因で、どう解決するか', '相手が今どんな気持ちか'] },
+    { ax: 'TF', q: '何かを決める時に重視するのは？', a: ['筋が通っているか・合理的か', '関わる人が納得できるか'] },
+    { ax: 'JP', q: '旅行の計画は？', a: ['予定をある程度決めておきたい', '行き先だけ決めて現地で考えたい'] },
+    { ax: 'JP', q: '締め切りのある作業は？', a: ['早めに片付けて安心したい', '直前の方が集中できる'] },
+  ];
+  // 2問で割れた軸だけ、追加で1問聞く
+  const QUIZ_TIE = {
+    EI: { ax: 'EI', q: '初対面の人が多い集まりのあとは？', a: ['楽しかった、また行きたい', 'しばらく一人になりたい'] },
+    SN: { ax: 'SN', q: '説明書は？', a: ['順番どおりに読む', '触りながら仕組みを推測する'] },
+    TF: { ax: 'TF', q: '人から言われて嬉しいのは？', a: ['「理屈がわかりやすい」', '「話していて安心する」'] },
+    JP: { ax: 'JP', q: '部屋や机の状態は？', a: ['決まった場所に片付けたい', '散らかっていても自分は分かる'] },
+  };
+  const QUIZ_LETTERS = { EI: ['E', 'I'], SN: ['S', 'N'], TF: ['T', 'F'], JP: ['J', 'P'] };
+  let quizStep = 0, quizAns = [], quizList = QUIZ.slice();
+  function renderQuiz() {
+    const it = quizList[quizStep];
+    $('quizTitle').textContent = quizStep < QUIZ.length ? `ミニ診断 ${quizStep + 1} / ${QUIZ.length}` : 'ミニ診断 追加の質問';
+    $('quizQ').textContent = it.q;
+    const box = $('quizOpts'); box.innerHTML = '';
+    it.a.forEach((label, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      b.addEventListener('click', () => {
+        quizAns[quizStep] = k;
+        quizStep++;
+        if (quizStep === QUIZ.length) {
+          // 割れた軸があれば追加の質問を足す
+          for (const ax of ['EI', 'SN', 'TF', 'JP']) {
+            const hits = QUIZ.map((x, i) => x.ax === ax ? quizAns[i] : null).filter(v => v !== null);
+            if (hits[0] !== hits[1]) quizList.push(QUIZ_TIE[ax]);
+          }
+        }
+        if (quizStep < quizList.length) renderQuiz(); else finishQuiz();
+      });
+      box.appendChild(b);
+    });
+  }
+  quizBtn.addEventListener('click', () => {
+    if (anyBusy()) return;
+    if (!quizEl.hidden) { showTool(null); return; }
+    quizStep = 0; quizAns = []; quizList = QUIZ.slice();
+    renderQuiz();
+    showTool(quizEl);
+  });
+  async function finishQuiz() {
+    let type = '';
+    const detail = [];
+    for (const ax of ['EI', 'SN', 'TF', 'JP']) {
+      const idx = quizList.map((x, i) => x.ax === ax ? i : -1).filter(i => i >= 0);
+      const first = idx.filter(i => quizAns[i] === 0).length, n = idx.length;
+      const [L0, L1] = QUIZ_LETTERS[ax];
+      const L = first * 2 > n ? L0 : L1;
+      type += L;
+      detail.push(`${L}（${n}問中${first * 2 > n ? first : n - first}問）`);
+    }
+    const answers = quizList.map((x, i) => `・${x.q} → ${x.a[quizAns[i]]}`).join('\n');
+    const msg = `［ミニ診断］結果：${type}（${detail.join('、')}）`;
+    const extra = `\n【ミニ診断・最優先】ユーザーがこのページの簡易診断（8〜12問）に答えました。これは斑への個人的な質問ではありません（gate は false）。
+結果：${type}（${detail.join('、')}。2問で割れた軸は追加の1問で決めたので、その軸は僅差）
+回答：
+${answers}
+斑の口調で講評してください。結果のタイプと、それを心理機能の並びで見るとどうなるかを簡単に。回答から読み取れることを一つ二つ。僅差の軸があれば、どちらの可能性もあると添える。十問前後の遊びなので正式な診断ではないことを一言。全体で6文程度。`;
+    showTool(null);
+    await send(msg, extra, 600);
+  }
+
   tarotBtn.addEventListener('click', () => {
+    if (anyBusy()) return;
+    showTool(null);
     const q = chatInput.value.trim();
     chatInput.value = '';
     startTarot(q);
