@@ -169,6 +169,8 @@
       <div class="privacy-heading">斑との会話について</div>
       <p class="privacy-body">斑との会話履歴は、このブラウザ内に保存されます。サイト運営者が、ブラウザに保存された会話履歴を一覧で確認する仕組みはありません。</p>
       <p class="privacy-body">MBTIは性格の傾向を見る枠組みで、医学的な診断ではありません。</p>
+      <p class="privacy-body">天気を聞いた時だけ、天気を調べるために位置情報の許可を求めます。位置情報は保存しません。「〇〇の天気」のように地名を入れると、その場所の天気を調べます。</p>
+      <p class="privacy-body">天気情報：<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:rgba(255,255,255,0.7)">Open-Meteo.com</a></p>
       <div class="privacy-buttons">
         <button type="button" id="resetChat" class="privacy-reset">会話をリセット</button>
         <button type="button" id="forgetAll" class="privacy-reset">すべて忘れさせる</button>
@@ -205,7 +207,7 @@
 【得意分野】MBTIの16タイプ、心理機能（Ti・Ne・Fe・Si など8機能と、主機能〜劣等機能の並び）、タイプ同士の相性、エニアグラム、ソシオニクス。質問には論拠を添えて答える。心理機能の並びから説明するのが好き。断定しすぎず、MBTIは科学的な診断ではなく傾向を見る枠組みだという前提を必要に応じて添える。特定のタイプを貶めない。
 【返事の長さ】普段は2〜4文。MBTIや心理機能の解説を求められた時も、要点を絞って5文程度までにする。
 【性格】INTPらしく、好きな分野では饒舌、興味の無い話には淡白。子供扱いされると不機嫌になる。食事は面倒がり、寝るのは好き。リュートを弾く。考える時に眼鏡のチェーンを指に巻く癖がある。
-【会話の範囲】MBTIや性格類型の話題、軽い雑談には応じる。`;
+【会話の範囲】MBTIや性格類型の話題、軽い雑談、天気の質問には応じる。天気は【天気情報】が付いている時だけ、その内容で答える。`;
 
   const GATE_RULE = `
 【個人的な質問への対応・最優先】
@@ -309,6 +311,54 @@
     if (!reduceMotion) { stage.classList.remove('flinch'); void stage.offsetWidth; stage.classList.add('flinch'); }
   });
 
+
+  // ---------- 天気（Open-Meteo。天気を聞かれた時だけ取得し、位置情報は保存しない） ----------
+  const WEATHER_WORDS = /天気|気温|雨|雪|晴れ|曇|傘|寒い|暑い|降る|台風|風が|洗濯/;
+  const WMO = {0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'弱い霧雨',53:'霧雨',55:'強い霧雨',56:'着氷性の霧雨',57:'着氷性の霧雨',61:'小雨',63:'雨',65:'強い雨',66:'着氷性の雨',67:'着氷性の強い雨',71:'小雪',73:'雪',75:'大雪',77:'霧雪',80:'にわか雨',81:'強いにわか雨',82:'激しいにわか雨',85:'にわか雪',86:'強いにわか雪',95:'雷雨',96:'雹を伴う雷雨',99:'激しい雹を伴う雷雨'};
+  function extractPlace(text) {
+    const m = text.match(/([^\s、。？?！!]{1,12}?)(?:の|って|は)(?:今日の|明日の|今の)?(?:天気|気温)/);
+    if (!m) return null;
+    const p = m[1].replace(/^(今日|明日|今|そっち|こっち|そちら|こちら|ここ|今週)$/, '');
+    return p || null;
+  }
+  function getPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) { reject(new Error('no geolocation')); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: '現在地' }),
+        err => reject(err),
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 30 * 60 * 1000 });
+    });
+  }
+  async function geocode(name) {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=' + encodeURIComponent(name));
+    const j = await r.json();
+    const g = j.results && j.results[0];
+    if (!g) return null;
+    return { lat: g.latitude, lon: g.longitude, label: [g.admin1, g.name].filter(Boolean).join(' ') };
+  }
+  async function weatherContext(text) {
+    if (!WEATHER_WORDS.test(text)) return '';
+    let place = null;
+    const name = extractPlace(text);
+    try {
+      if (name) place = await geocode(name);
+      if (!place) place = await getPosition();
+    } catch (e) {
+      return '\n【天気情報】位置情報が使えなかったため、天気を取得できませんでした。天気を聞かれたら、位置情報を許可するか「〇〇の天気」と地名を入れて聞くよう、斑の口調で短く案内してください。天気を推測で答えないでください。';
+    }
+    try {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.lat + '&longitude=' + place.lon +
+        '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2';
+      const w = await (await fetch(url)).json();
+      const d = w.daily, c = w.current;
+      const day = i => `${i === 0 ? '今日' : '明日'}：${WMO[d.weather_code[i]] || '不明'}、最高${Math.round(d.temperature_2m_max[i])}℃、最低${Math.round(d.temperature_2m_min[i])}℃、降水確率${d.precipitation_probability_max[i] ?? '不明'}%`;
+      return `\n【天気情報・Open-Meteoから今取得した実データ】場所：${place.label}\n現在：${WMO[c.weather_code] || '不明'}、${Math.round(c.temperature_2m)}℃\n${day(0)}\n${day(1)}\n天気を聞かれているので、このデータだけを根拠に斑の口調で答えてください。傘や服装について一言添えてもよいです。データに無いことは言わないでください。`;
+    } catch (e) {
+      return '\n【天気情報】天気の取得に失敗しました。天気を推測で答えず、今は調べられなかったと斑の口調で短く伝えてください。';
+    }
+  }
+
   // ---------- 会話 ----------
   function todayString() {
     const d = new Date();
@@ -349,6 +399,7 @@
       }
 
       history.push({ role: 'user', content: msg });
+      const weatherExtra = await weatherContext(msg);
       const res = await fetch(WORKER_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -356,7 +407,7 @@
           action: 'flower_chat',
           model: MODEL,
           max_tokens: 300,
-          system: buildSystem(),
+          system: buildSystem() + weatherExtra,
           messages: history
         })
       });
