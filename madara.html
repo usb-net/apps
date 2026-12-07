@@ -552,10 +552,15 @@
   function extractPlace(text) {
     const m = text.match(/([^\s、。？?！!]{1,12}?)(?:の|って|は)?(?:今日の|明日の|今の)?(?:天気|気温)/);
     if (!m) return null;
-    const p = m[1].replace(/^(今日|明日|今週|今)の?/, '').replace(/(今日|明日|今週|今)$/, '').replace(/^(そっち|こっち|そちら|こちら|ここ)$/, '');
+    if (/(いい|良い|悪い|寒い|暑い|変な)$/.test(m[1])) return null;   // 「いい天気」などは地名ではない
+    const p = m[1].replace(/^(今日|明日|今週|今)の?/, '').replace(/^(は|が|も)/, '').replace(/(今日|明日|今週|今)$/, '').replace(/^(そっち|こっち|そちら|こちら|ここ)$/, '');
     return p || null;
   }
   function getPosition() {
+    // 位置情報の許可ダイアログが出ないまま放置されても固まらないよう、12秒で諦める
+    return Promise.race([getPositionRaw(), new Promise((_, rej) => setTimeout(() => rej(new Error('geolocation timeout')), 12000))]);
+  }
+  function getPositionRaw() {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) { reject(new Error('no geolocation')); return; }
       navigator.geolocation.getCurrentPosition(
@@ -565,7 +570,7 @@
     });
   }
   async function geocode1(name) {
-    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=' + encodeURIComponent(name));
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=' + encodeURIComponent(name), { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
     const j = await r.json();
     const g = j.results && j.results[0];
     if (!g) return null;
@@ -581,6 +586,8 @@
   }
   async function weatherContext(text) {
     if (!WEATHER_WORDS.test(text)) return '';
+    // 「いい天気ですね」のような雑談では調べない。質問の形の時だけ調べる
+    if (!/[?？]|教えて|どう|どんな|何度|予報|気温|降る|降り|ですか|ますか|かな|知りたい|天気は|天気$/.test(text.trim())) return '';
     let place = null;
     const name = extractPlace(text);
     try {
@@ -595,7 +602,7 @@
     try {
       const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.lat + '&longitude=' + place.lon +
         '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2';
-      const w = await (await fetch(url)).json();
+      const w = await (await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined })).json();
       const d = w.daily, c = w.current;
       const day = i => `${i === 0 ? '今日' : '明日'}：${WMO[d.weather_code[i]] || '不明'}、最高${Math.round(d.temperature_2m_max[i])}℃、最低${Math.round(d.temperature_2m_min[i])}℃、降水確率${d.precipitation_probability_max[i] ?? '不明'}%`;
       return `\n【天気情報・Open-Meteoから今取得した実データ】場所：${place.label}\n現在：${WMO[c.weather_code] || '不明'}、${Math.round(c.temperature_2m)}℃\n${day(0)}\n${day(1)}\n天気を聞かれているので、このデータだけを根拠に斑の口調で答えてください。傘や服装について一言添えてもよいです。数値は書かれている通りの値をそのまま使い、小数を付け足したり言い換えたりしないでください。データに無いことは言わないでください。`;
@@ -1011,13 +1018,16 @@ ${answers}
     show('……');
     try {
       history.push({ role: 'user', content: msg });
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 45000);   // 返事が来ないまま固まらないよう45秒で打ち切る
       const res = await fetch(GEMINI_URL || WORKER_URL, {
+        signal: ctl.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(GEMINI_URL
           ? { max_tokens: maxTokens, system: buildSystem() + extra, messages: apiMessages() }
           : { action: 'flower_chat', model: MODEL, max_tokens: maxTokens, system: buildSystem() + extra, messages: apiMessages() })
-      });
+      }).finally(() => clearTimeout(timer));
       if (!res.ok) {
         const detail = (await res.text().catch(() => '')).slice(0, 120);
         console.error('Worker error', res.status, detail);
