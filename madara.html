@@ -83,9 +83,15 @@
   .tap-word {
     position: fixed;
     pointer-events: none;
-    font-size: 0.85rem;
-    color: var(--accent);
-    animation: rise 1.4s ease forwards;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #111;
+    white-space: nowrap;
+    -webkit-text-stroke: 4px #fff;
+    paint-order: stroke fill;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+    z-index: 50;
+    animation: rise 1.6s ease forwards;
   }
   @keyframes rise { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-36px); } }
 
