@@ -39,6 +39,7 @@
 
   .speech {
     position: relative;
+    white-space: pre-wrap;
     width: 100%;
     min-height: 3.2em;
     max-height: 34vh;
@@ -244,6 +245,7 @@
 
   <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
     <img id="madaraImg" src="madara-muhyojo.webp?v=3" alt="斑" draggable="false">
+    <span class="zzz" id="zzz" hidden>Zzz…</span>
     <div class="desk" aria-hidden="true"></div>
     <svg class="mug" viewBox="0 0 40 44" aria-hidden="true">
       <path d="M14 3 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
@@ -265,12 +267,19 @@
     <button type="button" class="tarot-btn" id="tarotBtn">タロット</button>
     <button type="button" class="tarot-btn" id="compatBtn">相性チェック</button>
     <button type="button" class="tarot-btn" id="quizBtn">ミニ診断</button>
+    <button type="button" class="tarot-btn" id="weatherBtn">天気予報</button>
   </div>
   <div class="tool" id="compat" hidden>
     <div class="tool-title">2つのタイプを選んでください</div>
     <div class="type-label">ひとつ目</div><div class="type-grid" id="typeA"></div>
     <div class="type-label">ふたつ目</div><div class="type-grid" id="typeB"></div>
     <button type="button" class="tool-go" id="compatGo" disabled>斑に聞く</button>
+  </div>
+  <div class="tool" id="wask" hidden>
+    <div class="quiz-opts">
+      <button type="button" id="waskHere">はい、今いる場所の天気</button>
+      <button type="button" id="waskOther">いいえ、別の場所の天気</button>
+    </div>
   </div>
   <div class="tool" id="quiz" hidden>
     <div class="tool-title" id="quizTitle"></div>
@@ -292,11 +301,11 @@
     <button type="button" id="privacyToggle" class="privacy-toggle" aria-expanded="false" aria-controls="privacyPanel">会話と記憶について</button>
     <div class="privacy-panel" id="privacyPanel" hidden>
       <div class="privacy-heading">斑との会話について</div>
-      <p class="privacy-body">会話ログ（直近60件まで）は、お使いのブラウザの中にだけ保存されます。サイト運営者がこのログを読むことはできません。返事を作るため、送った発言はAIに送られます。</p>
+      <p class="privacy-body">会話ログ（直近60件まで）は、お使いのブラウザの中にだけ保存されます。サイト運営者がこのログを読むことはできません。返事を作るため、送った発言は外部のAIサービスに送られ、そのサービスの改善に利用される場合があります。個人情報は書かないでください。</p>
       <p class="privacy-body">AIの利用料を個人で負担しているため、このページのURLは他の人に共有したり、SNSなどに載せたりしないでください。</p>
       <p class="privacy-body">斑の返事はAIが作っています。MBTIの解説やプロフィールの内容も含めて、事実と違うことを言う場合があります。</p>
       <p class="privacy-body">MBTIは性格の傾向を見る枠組みで、医学的な診断ではありません。タロットは娯楽と振り返りのためのもので、未来を保証するものではありません。</p>
-      <p class="privacy-body">位置情報は、天気を聞いた時に天気を調べるためだけに使います。現在地はブラウザから天気情報サービス（Open-Meteo）へ直接送られ、サイト運営者が読むことはなく、保存もしません。「〇〇の天気」のように地名を入れると、位置情報を使わずにその場所の天気を調べます。</p>
+      <p class="privacy-body">位置情報は、天気を聞いた時に天気を調べるためだけに使います。現在地はブラウザから天気情報サービス（Open-Meteo）へ直接送られ、サイト運営者が読むことはなく、保存もしません。「〇〇の天気」のように地名を入れるか、入力欄に地名を書いてから「天気予報」ボタンを押すと、位置情報を使わずにその場所の天気を調べます。</p>
       <p class="privacy-body">タロットの絵：Pamela Colman Smith（ウェイト＝スミス版、1909年）。パブリックドメインのスキャン画像（Wikimedia Commons）を使用しています。</p>
       <p class="privacy-body">天気情報：<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:rgba(255,255,255,0.7)">Open-Meteo.com</a></p>
       <div class="privacy-buttons">
@@ -480,7 +489,8 @@
   setInterval(applyRoom, 10 * 60 * 1000);
 
   // ---------- 1分放置で寝る ----------
-  const SLEEP_FILE = 'madara-sleep.webp?v=3';
+  const SLEEP_FILE = 'madara-sleep.webp?v=4';
+  const zzz = $('zzz');
   function hourNow() { return new Date().getHours(); }
   function isLateNight() { const h = hourNow(); return h >= 2 && h < 5; }
   function isMorning() { const h = hourNow(); return h >= 5 && h < 9; }
@@ -494,6 +504,7 @@
       asleep = true;
       clearTimeout(exprTimer);
       img.src = SLEEP_FILE;
+      zzz.hidden = false;
     };
     probe.src = SLEEP_FILE;
   }
@@ -502,6 +513,7 @@
     asleep = false;
     wokeAt = Date.now();
     img.src = EXPRESSIONS.neutral;
+    zzz.hidden = true;
   }
   function resetIdle() {
     wake();
@@ -800,7 +812,7 @@ ${detail}
   const compatEl = $('compat'), quizEl = $('quiz'), compatBtn = $('compatBtn'), quizBtn = $('quizBtn');
   function anyBusy() { return tarotBusy || chatSend.disabled; }
   function showTool(el) {
-    [tarotEl, compatEl, quizEl].forEach(x => { if (x !== el) x.hidden = true; });
+    [tarotEl, compatEl, quizEl, $('wask')].forEach(x => { if (x !== el) x.hidden = true; });
     if (el) el.hidden = false;
   }
 
@@ -914,6 +926,40 @@ ${answers}
     showTool(null);
     await send(msg, extra, 600);
   }
+
+  // ---------- 天気予報ボタン（入力欄に地名があればその場所、無ければ現在地でいいか確認） ----------
+  const WEATHER_HINT = '今いる場所以外の天気は「〇〇の天気を教えて」と書いて送ってください。';
+  async function weatherReply(place, withHint) {
+    chatSend.disabled = true;
+    show('……少々お待ちを。空を確認します。');
+    let extra = '';
+    try { extra = await weatherContext(place ? `${place}の天気` : '今日の天気'); } catch (e) { console.error(e); }
+    chatSend.disabled = false;
+    await send(`［天気予報］${place || '現在地'}の天気を教えて`, extra, 300);
+    if (withHint) {
+      speech.textContent = speech.textContent + '\n' + WEATHER_HINT;
+      const last = history[history.length - 1];
+      if (last && last.role === 'assistant' && !last.content.includes(WEATHER_HINT)) { last.content += '\n' + WEATHER_HINT; saveHistory(); }
+    }
+  }
+  $('weatherBtn').addEventListener('click', async () => {
+    if (anyBusy()) return;
+    const place = chatInput.value.trim().replace(/(の)?(天気予報|天気|てんき|予報)(を教えて)?$/g, '').trim();
+    if (place) { chatInput.value = ''; showTool(null); await weatherReply(place, false); return; }
+    showTool($('wask'));
+    statusEl.textContent = '窓の外を見ている';
+    show('……今いる場所の天気でいいですか？');
+  });
+  $('waskHere').addEventListener('click', async () => {
+    if (anyBusy()) return;
+    showTool(null);
+    await weatherReply('', true);
+  });
+  $('waskOther').addEventListener('click', () => {
+    showTool(null);
+    show('では、入力欄に「〇〇の天気を教えて」と書いて送ってください。地名は市や区まででどうぞ。');
+    chatInput.focus();
+  });
 
   tarotBtn.addEventListener('click', () => {
     if (anyBusy()) return;
