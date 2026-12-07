@@ -64,15 +64,18 @@
 
   .stage { position: relative; width: min(70vw, 270px); cursor: pointer; user-select: none; touch-action: manipulation;
     padding: 7% 9% 0; border-radius: 18px; overflow: hidden;
-    background: linear-gradient(180deg, #ffffff 0%, #f6f3fa 70%, #efeaf5 100%);
+    background: #efe9f3 url('madara-room-day.webp') center 38% / cover no-repeat;
     box-shadow: 0 6px 22px rgba(0,0,0,0.35); }
   .stage img { width: 100%; height: auto; display: block; pointer-events: none; position: relative; z-index: 1; }
   .stage.flinch img { animation: flinch 0.45s ease; }
+  .stage.night { background-image: url('madara-room-night.webp'); background-color: #3b3350; }
   /* 机：画像の下端（切れている所）を隠して、机に頬杖をついているように見せる */
   .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 10%; z-index: 2; pointer-events: none;
-    background: linear-gradient(180deg, #8a6446 0%, #6f4e36 35%, #5b3f2b 100%);
-    box-shadow: 0 -2px 0 #a57c59 inset, 0 -3px 6px rgba(0,0,0,0.18); }
-  .desk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #b48a63; }
+    background: linear-gradient(180deg, #c99665 0%, #b98454 40%, #9f6e43 100%);
+    box-shadow: 0 -3px 8px rgba(0,0,0,0.22); }
+  .desk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #dcab79; }
+  .stage.night .desk { background: linear-gradient(180deg, #a8754a 0%, #7e5535 45%, #5e3e27 100%); }
+  .stage.night .desk::before { background: #c08d5c; }
   .mug { position: absolute; right: 5%; bottom: 7.5%; width: 12%; z-index: 3; pointer-events: none; }
   .zzz {
     position: absolute; right: 5%; top: 6%; z-index: 4;
@@ -246,9 +249,9 @@
     <svg class="mug" viewBox="0 0 40 44" aria-hidden="true">
       <path d="M14 3 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
       <path d="M22 1 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-      <rect x="4" y="20" width="24" height="22" rx="3" fill="#2b2238"/>
-      <rect x="4" y="20" width="24" height="4" rx="2" fill="#3d3150"/>
-      <path d="M28 25 h4 a5 5 0 0 1 0 10 h-4" fill="none" stroke="#2b2238" stroke-width="3"/>
+      <rect x="4" y="20" width="24" height="22" rx="3" fill="#8e68be"/>
+      <rect x="4" y="20" width="24" height="4" rx="2" fill="#6e4f99"/>
+      <path d="M28 25 h4 a5 5 0 0 1 0 10 h-4" fill="none" stroke="#8e68be" stroke-width="3"/>
     </svg>
   </div>
 
@@ -471,6 +474,11 @@
     probe.onerror = () => { missing.add(name); };
     probe.src = file;
   }
+
+  // ---------- 部屋の昼夜（18時〜翌6時は夜の部屋） ----------
+  function applyRoom() { const h = new Date().getHours(); stage.classList.toggle('night', h >= 18 || h < 6); }
+  applyRoom();
+  setInterval(applyRoom, 10 * 60 * 1000);
 
   // ---------- 1分放置で寝る ----------
   const SLEEP_FILE = 'madara-sleep.webp';
