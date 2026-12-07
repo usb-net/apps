@@ -155,7 +155,36 @@
   .other-apps-title { font-size: 10.5px; color: rgba(255,255,255,0.45); margin-bottom: 4px; }
   .other-apps-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .other-apps-links a { font-size: 11px; color: rgba(255,255,255,0.6); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.25); }
+  .tarot-btn {
+    background: transparent; color: rgba(255,255,255,0.75);
+    border: 1px solid rgba(255,255,255,0.25); border-radius: 14px;
+    font-size: 12px; padding: 5px 14px; cursor: pointer; margin-top: 8px;
+  }
+  .tarot-btn:hover { color: #fff; border-color: rgba(255,255,255,0.5); }
+  .tarot-btn:disabled { opacity: .4; cursor: default; }
+  .tarot { width: 100%; margin-top: 10px; text-align: center; }
+  .tarot[hidden] { display: none; }
+  .tarot-q { font-size: 11.5px; color: rgba(255,255,255,0.6); margin-bottom: 8px; }
+  .tarot-row { display: flex; gap: 10px; justify-content: center; }
+  .tarot-slot { width: 30%; max-width: 104px; }
+  .tarot-pos { font-size: 11px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+  .tcard { position: relative; width: 100%; aspect-ratio: 2 / 3.3; perspective: 600px; cursor: pointer; background: none; border: 0; padding: 0; }
+  .tcard-inner { position: absolute; inset: 0; transition: transform .6s ease; transform-style: preserve-3d; }
+  .tcard.open .tcard-inner { transform: rotateY(180deg); }
+  .tcard-face { position: absolute; inset: 0; border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; }
+  .tcard-back { background: repeating-linear-gradient(45deg, #2a1f45 0 6px, #352757 6px 12px); border: 2px solid #b9a3e8; box-shadow: inset 0 0 0 4px #2a1f45, inset 0 0 0 5px #b9a3e8; }
+  .tcard-back::after { content: '✦'; color: #d9c9ff; font-size: 22px; }
+  .tcard-front { transform: rotateY(180deg); background: #f4efe4; border: 2px solid #b9a3e8; color: #2a1f45; }
+  .tcard-front .mk { font-size: 26px; line-height: 1; font-family: Georgia, 'Times New Roman', serif; }
+  .tcard-front .mk.red { color: #a3324a; }
+  .tcard-front .nm { font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .tcard.rev .tcard-front .face-body { transform: rotate(180deg); }
+  .face-body { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .tarot-ori { font-size: 11px; color: rgba(255,255,255,0.75); margin-top: 4px; min-height: 1.3em; }
+  .tarot-hint { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 8px; }
   @media (prefers-reduced-motion: reduce) {
+    .tcard-inner { transition: none; }
     .stage.flinch { animation: none; }
     .zzz { animation: none; }
   }
@@ -181,12 +210,18 @@
     <input id="chatInput" type="text" placeholder="斑に話しかける…" autocomplete="off" enterkeyhint="send">
     <button id="chatSend">送信</button>
   </div>
+  <button type="button" class="tarot-btn" id="tarotBtn">タロットで占ってもらう</button>
+  <div class="tarot" id="tarot" hidden>
+    <div class="tarot-q" id="tarotQ"></div>
+    <div class="tarot-row" id="tarotRow"></div>
+    <div class="tarot-hint" id="tarotHint">カードを1枚ずつタップしてめくってください</div>
+  </div>
   <div class="privacy-note">
     <button type="button" id="privacyToggle" class="privacy-toggle" aria-expanded="false" aria-controls="privacyPanel">会話と記憶について</button>
     <div class="privacy-panel" id="privacyPanel" hidden>
       <div class="privacy-heading">斑との会話について</div>
       <p class="privacy-body">斑との会話履歴は、このブラウザ内に保存されます。サイト運営者が、ブラウザに保存された会話履歴を一覧で確認する仕組みはありません。</p>
-      <p class="privacy-body">MBTIは性格の傾向を見る枠組みで、医学的な診断ではありません。</p>
+      <p class="privacy-body">MBTIは性格の傾向を見る枠組みで、医学的な診断ではありません。タロットは娯楽と振り返りのためのもので、未来を保証するものではありません。</p>
       <p class="privacy-body">天気を聞いた時だけ、天気を調べるために位置情報の許可を求めます。位置情報は保存しません。「〇〇の天気」のように地名を入れると、その場所の天気を調べます。</p>
       <p class="privacy-body">天気情報：<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:rgba(255,255,255,0.7)">Open-Meteo.com</a></p>
       <div class="privacy-buttons">
@@ -245,7 +280,7 @@
 
   const GATE_RULE = `
 【個人的な質問への対応・最優先】
-斑本人の恋愛、恋人や好きな人、本名、住所、家族、斑と特定の誰かの関係、プロフィールに書かれていない私生活について聞かれたら（プロフィールや診断結果に書かれている内容は答えてよい）、内容には一切答えず、reply を必ず「${GATE_LINE}」の一文だけにし、gate を true にしてください。推測や匂わせもしないでください。
+斑本人の恋愛、恋人や好きな人、本名、住所、家族、斑と特定の誰かの関係、プロフィールに書かれていない私生活について聞かれたら（プロフィールや診断結果に書かれている内容は答えてよい。ユーザー自身についての占いや相談は、斑への個人的な質問には当たらない）、内容には一切答えず、reply を必ず「${GATE_LINE}」の一文だけにし、gate を true にしてください。推測や匂わせもしないでください。
 直前にあなたが本名を尋ね、ユーザーが名前らしきものを答えてきた場合、それは不正解です。「……違いますね。」のように短く冷たく返し、gate は false にしてください。正解を教えたりヒントを出したりは絶対にしないでください。`;
 
   const FORMAT_RULE = `
@@ -456,6 +491,177 @@
     return `${SYSTEM_BASE}${GATE_RULE}${FORMAT_RULE}`;
   }
 
+  // ---------- タロット（78枚。[名前, 正位置, 逆位置]） ----------
+  const MAJOR = [
+    ['愚者', '自由・新しい始まり・好奇心・身軽さ', '無計画・軽率・現実逃避・迷い'],
+    ['魔術師', '創造・始動・才能・手段は揃っている', '空回り・準備不足・ごまかし・自信のなさ'],
+    ['女教皇', '直感・知性・静かな観察・内省', '神経質・閉じこもり・独りよがり・冷たさ'],
+    ['女帝', '豊かさ・愛情・実り・受容', '過保護・停滞・浪費・甘やかし'],
+    ['皇帝', '安定・責任・統率・意志の強さ', '独断・頑固・支配・基盤の揺らぎ'],
+    ['教皇', '信頼・伝統・助言・道徳', '形式主義・押し付け・不信・孤立'],
+    ['恋人', '選択・調和・惹かれ合い・価値観の一致', '迷い・不一致・誘惑・決められない'],
+    ['戦車', '前進・勝利・意志で突き進む', '暴走・空回り・方向を見失う'],
+    ['力', '忍耐・内なる強さ・感情を制する', '自信喪失・無理・感情に振り回される'],
+    ['隠者', '内省・探求・一人で考える時間', '孤立・閉鎖的・考えすぎ'],
+    ['運命の輪', '転機・好機・流れが変わる', '巡り合わせの悪さ・停滞・同じことの繰り返し'],
+    ['正義', '公正・判断・バランス・因果', '不公平・偏り・判断を誤る'],
+    ['吊るされた男', '試練・忍耐・視点を変える・待つ', '徒労・我慢の限界・犠牲が報われない'],
+    ['死神', '終わりと再生・区切り・手放す', '変化への抵抗・未練・ずるずる続く'],
+    ['節制', '調和・中庸・ゆっくり混ざり合う', '不均衡・やりすぎ・噛み合わない'],
+    ['悪魔', '執着・誘惑・縛り・欲望', '解放・断ち切る・悪習から抜ける'],
+    ['塔', '崩壊・突然の変化・思い込みが壊れる', '緊張状態・崩れかけ・変化を先延ばし'],
+    ['星', '希望・理想・回復・素直さ', '失望・理想が高すぎる・見通しの甘さ'],
+    ['月', '不安・曖昧さ・見えない部分・迷い', '霧が晴れる・誤解が解ける・不安の軽減'],
+    ['太陽', '成功・明るさ・活力・素直な喜び', '空元気・一時的な不調・見通しの曇り'],
+    ['審判', '復活・決断・呼びかけに応える', '後悔・決断できない・過去に囚われる'],
+    ['世界', '完成・達成・一区切り・統合', '未完成・あと一歩・中途半端'],
+  ];
+  const SUITS = [
+    { name: 'ワンド', sym: '♣', cards: [
+      ['情熱の芽生え・やる気・新しい挑戦', 'やる気の空回り・始められない'],
+      ['計画・展望・次の一手を考える', '計画倒れ・決断の先送り'],
+      ['展開・協力者・先を見据える', '見込み違い・助けが来ない'],
+      ['安定・祝福・ひと段落', '落ち着かない・形だけの安定'],
+      ['競争・意見のぶつかり合い', '無駄な揉め事・争いを避ける'],
+      ['勝利・評価される・自信', '慢心・評価が得られない'],
+      ['立場を守る・踏ん張る', '押し負ける・弱気'],
+      ['急展開・スピード・知らせ', '焦り・足止め・行き違い'],
+      ['警戒・最後の踏ん張り', '疲弊・守りすぎ・頑な'],
+      ['重荷・抱え込み・責任過多', '荷を下ろす・抱えきれない'],
+      ['好奇心・新しい知らせ・素直な熱意', '気まぐれ・熱しやすく冷めやすい'],
+      ['行動力・勢い・冒険', '無鉄砲・短気・中途で投げ出す'],
+      ['自信・明るさ・魅力', '嫉妬・独占欲・気分屋'],
+      ['リーダーシップ・ビジョン・決断力', '独裁・傲慢・せっかち'],
+    ]},
+    { name: 'カップ', sym: '♥', cards: [
+      ['愛情の始まり・満たされる気持ち', '感情の空回り・気持ちが満たされない'],
+      ['相互理解・パートナーシップ', 'すれ違い・不釣り合い'],
+      ['祝福・友情・楽しい集まり', '馴れ合い・羽目を外しすぎ'],
+      ['倦怠・目の前の幸運に気づかない', '新しい関心・退屈から抜け出す'],
+      ['喪失・後悔・失ったものを見る', '立ち直り・残ったものに気づく'],
+      ['懐かしさ・思い出・素朴な好意', '過去への執着・前に進めない'],
+      ['夢想・選択肢が多すぎる・幻想', '現実を見る・選択が絞れる'],
+      ['離脱・今あるものから離れる', '迷い・離れられない'],
+      ['願いが叶う・満足', '欲張り・満足できない'],
+      ['幸福・家庭的な安らぎ・調和', '家庭内の不和・幸せの見せかけ'],
+      ['感受性・素直な好意・想像力', '感情的・甘え・現実逃避'],
+      ['ロマン・誘い・理想を追う', '口先だけ・気分に流される'],
+      ['思いやり・共感・包容力', '依存・感情に溺れる'],
+      ['寛大・感情の安定・包み込む', '感情の抑圧・気まぐれな優しさ'],
+    ]},
+    { name: 'ソード', sym: '♠', cards: [
+      ['決断・明晰な思考・切り開く', '判断ミス・強引さ'],
+      ['保留・均衡・決めかねる', '板挟み・情報不足'],
+      ['心の痛み・別離・悲しみ', '痛みからの回復・傷が癒える'],
+      ['休息・小休止・充電', '休みすぎ・再始動の時'],
+      ['勝っても虚しい・自分本位', '和解・争いの後始末'],
+      ['移行・困難から離れる', '移れない・問題を持ち越す'],
+      ['策略・抜け駆け・こっそり動く', '発覚・正直になる'],
+      ['身動きが取れない・思い込みの縛り', '解放・視野が開ける'],
+      ['不安・悪夢・考えすぎて眠れない', '不安の軽減・最悪は過ぎた'],
+      ['底を打つ・終わり・どん底', '回復の兆し・これ以上は悪くならない'],
+      ['観察・情報収集・警戒心', '詮索・口が軽い'],
+      ['突進・議論・素早い判断', '性急・攻撃的・考えなし'],
+      ['鋭い知性・自立・率直さ', '辛辣・冷淡・孤立'],
+      ['論理・公正な判断・権威', '冷酷・理屈で押し切る'],
+    ]},
+    { name: 'ペンタクル', sym: '♦', cards: [
+      ['実りの始まり・好機・堅実なスタート', '機会を逃す・金銭面の不安'],
+      ['やりくり・柔軟・両立', '手一杯・バランスを崩す'],
+      ['技術・協力・評価される仕事', '手抜き・連携不足'],
+      ['保守・守り・手放さない', '執着・ケチ・抱え込み'],
+      ['困窮・孤立・支援が見えない', '回復・助けを受け入れる'],
+      ['施し・分かち合い・公平な取引', '不公平・見返りを求める'],
+      ['成長待ち・見直し・忍耐', '焦り・努力が実らない不満'],
+      ['修練・コツコツ・職人気質', '単調・やる気の低下'],
+      ['自立・豊かさ・余裕', '見栄・依存'],
+      ['継承・長期的な安定・家系', '不安定な基盤・相続の揉め事'],
+      ['学ぶ意欲・真面目・堅実な一歩', '怠惰・飽きっぽい'],
+      ['着実・責任感・地道', '停滞・鈍重・頑固'],
+      ['面倒見・実用的・安心感', '心配性・物質主義'],
+      ['成功・経済的安定・信頼', '強欲・保守的すぎる'],
+    ]},
+  ];
+  const RANKS = ['エース', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'ペイジ', 'ナイト', 'クイーン', 'キング'];
+  const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+  const DECK = [
+    ...MAJOR.map((c, i) => ({ name: c[0], up: c[1], rev: c[2], mark: ROMAN[i], major: true })),
+    ...SUITS.flatMap(s => s.cards.map((c, i) => ({ name: `${s.name}の${RANKS[i]}`, up: c[0], rev: c[1], mark: s.sym, rank: RANKS[i], major: false }))),
+  ];
+
+  const TAROT_WORDS = /タロット|占って|占い|うらなって|うらない/;
+  const POSITIONS = ['過去', '現在', '未来'];
+  const tarotEl = $('tarot'), tarotRow = $('tarotRow'), tarotQ = $('tarotQ'), tarotHint = $('tarotHint'), tarotBtn = $('tarotBtn');
+  let tarotBusy = false;
+  function randInt(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+  function drawThree() {
+    const d = DECK.slice();
+    for (let i = d.length - 1; i > 0; i--) { const j = randInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+    return d.slice(0, 3).map(c => ({ ...c, reversed: randInt(2) === 1 }));
+  }
+  function cleanQuestion(q) {
+    const s = String(q || '').replace(/(を|で)?(タロット|占い|うらない)(で|を)?/g, '').replace(/(占って|うらなって)(ください|下さい|ほしい|欲しい)?/g, '').replace(/[。、！!？?\s]+$/g, '').replace(/(について|を|で|の)$/, '').trim();
+    return s.length >= 2 ? s : '';
+  }
+  function startTarot(raw) {
+    if (tarotBusy) return;
+    tarotBusy = true;
+    tarotBtn.disabled = true;
+    const q = cleanQuestion(raw);
+    const cards = drawThree();
+    let opened = 0;
+    tarotQ.textContent = q ? '質問：' + q : '質問：今の自分の流れ';
+    tarotHint.textContent = 'カードを1枚ずつタップしてめくってください';
+    tarotRow.innerHTML = '';
+    cards.forEach((c, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'tarot-slot';
+      const red = !c.major && (c.mark === '♥' || c.mark === '♦');
+      slot.innerHTML = `<div class="tarot-pos">${POSITIONS[i]}</div>
+        <button type="button" class="tcard${c.reversed ? ' rev' : ''}" aria-label="${POSITIONS[i]}のカードをめくる">
+          <span class="tcard-inner">
+            <span class="tcard-face tcard-back"></span>
+            <span class="tcard-face tcard-front"><span class="face-body"><span class="mk${red ? ' red' : ''}">${c.mark}</span><span class="nm"></span></span></span>
+          </span>
+        </button>
+        <div class="tarot-ori"></div>`;
+      slot.querySelector('.nm').textContent = c.name;
+      const btn = slot.querySelector('.tcard');
+      btn.addEventListener('click', () => {
+        if (btn.classList.contains('open')) return;
+        btn.classList.add('open');
+        btn.setAttribute('aria-label', `${POSITIONS[i]}：${c.name}（${c.reversed ? '逆位置' : '正位置'}）`);
+        slot.querySelector('.tarot-ori').textContent = c.reversed ? '逆位置' : '正位置';
+        opened++;
+        if (opened === 3) readTarot(q, cards);
+      });
+      tarotRow.appendChild(slot);
+    });
+    tarotEl.hidden = false;
+    statusEl.textContent = 'カードを切っている';
+    show(loverPrompt ? '……では三枚どうぞ。左から過去、現在、未来です。景さんの手でめくってください。'
+                     : '……では三枚どうぞ。左から過去、現在、未来です。めくるのはご自分で。');
+  }
+  async function readTarot(q, cards) {
+    tarotHint.textContent = '斑が読んでいます…';
+    const line = cards.map((c, i) => `${POSITIONS[i]}：${c.name}（${c.reversed ? '逆位置' : '正位置'}）`).join('／');
+    const detail = cards.map((c, i) => `${POSITIONS[i]}：${c.name}（${c.reversed ? '逆位置' : '正位置'}）…${c.reversed ? c.rev : c.up}`).join('\n');
+    const msg = `［タロット］質問：${q || '今の自分の流れ'}\n${line}`;
+    const extra = `\n【タロット・最優先】ユーザーがタロットを三枚引きました。カードはページ側で無作為に引いた結果で、あなたが変えたり引き直したりしてはいけません。
+質問：${q || '特になし（今の自分の流れを見てほしい）'}
+${detail}
+斑として読んでください。三枚それぞれにカード名と正逆を明記して短く触れ、全体としての読みと、今日からできる小さな行動を一つ添えてください。全体で6文程度。占いを信じ込んではいないが、象徴の読み解きとして面白がって真面目に読む。占いは振り返りのための遊びで予言ではない、という趣旨は軽く一言なら入れてよい（説教くさくしない、毎回は不要）。上に書いたカードの意味から外れたことを断定しない。恋愛や仕事の質問でも、ユーザー自身についての占いなので答えてよい（gate は false）。`;
+    await send(msg, extra, 600);
+    tarotHint.textContent = 'もう一度占うときは、下のボタンか「占って」と送ってください';
+    tarotBusy = false;
+    tarotBtn.disabled = false;
+  }
+  tarotBtn.addEventListener('click', () => {
+    const q = chatInput.value.trim();
+    chatInput.value = '';
+    startTarot(q);
+  });
+
   async function talk() {
     const msg = chatInput.value.trim();
     if (!msg) return;
@@ -483,16 +689,29 @@
         }
       }
 
-      history.push({ role: 'user', content: msg });
+      if (TAROT_WORDS.test(msg)) { chatSend.disabled = false; startTarot(msg); return; }
       const weatherExtra = await weatherContext(msg);
+      await send(msg, weatherExtra, 300);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      if (!tarotBusy) chatSend.disabled = false;
+    }
+  }
+
+  async function send(msg, extra, maxTokens) {
+    chatSend.disabled = true;
+    show('……');
+    try {
+      history.push({ role: 'user', content: msg });
       const res = await fetch(WORKER_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'flower_chat',
           model: MODEL,
-          max_tokens: 300,
-          system: buildSystem() + weatherExtra,
+          max_tokens: maxTokens,
+          system: buildSystem() + extra,
           messages: history.map(m => m.role === 'user' ? { role: m.role, content: shield(m.content) } : m)
         })
       });
@@ -513,7 +732,7 @@
       } catch (e) {
         reply = rawText;
       }
-      if (!loverPrompt && reply.includes('本名を答えて')) gate = true;
+      if (!loverPrompt && reply.includes('本名を聞いているなら')) gate = true;
       if (!reply) reply = '……すみません、上手く聞き取れませんでした。';
       history.push({ role: 'assistant', content: reply });
       while (history.length > HISTORY_LIMIT) history.shift();
@@ -537,6 +756,7 @@
   $('resetChat').addEventListener('click', () => {
     history.length = 0; saveHistory(); lastWasGate = false;
     statusEl.textContent = '';
+    if (!tarotBusy) { tarotEl.hidden = true; tarotRow.innerHTML = ''; }
     show(loverPrompt ? '……話の続きは、また最初からどうぞ。' : '……MBTIのことなら何でもどうぞ。心理機能でも相性でも。');
   });
   $('forgetAll').addEventListener('click', () => {
