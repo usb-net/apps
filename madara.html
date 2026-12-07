@@ -243,7 +243,7 @@
   <div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div>
 
   <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
-    <img id="madaraImg" src="madara-muhyojo.webp" alt="斑" draggable="false">
+    <img id="madaraImg" src="madara-muhyojo.webp?v=3" alt="斑" draggable="false">
     <span class="zzz" id="zzz" hidden>Zzz…</span>
     <div class="desk" aria-hidden="true"></div>
     <svg class="mug" viewBox="0 0 40 44" aria-hidden="true">
@@ -454,11 +454,11 @@
   function show(text) { speech.textContent = text; speech.scrollTop = 0; }
   // ---------- 表情（喜怒哀楽の画像。ファイルが無い表情は無表情のまま） ----------
   const EXPRESSIONS = {
-    neutral: 'madara-muhyojo.webp',
-    joy: 'madara-yorokobi.webp',
-    anger: 'madara-ikari.webp',
-    sad: 'madara-kanashimi.webp',
-    fun: 'madara-tanoshii.webp', peace: 'madara-peace.webp'
+    neutral: 'madara-muhyojo.webp?v=3',
+    joy: 'madara-yorokobi.webp?v=3',
+    anger: 'madara-ikari.webp?v=3',
+    sad: 'madara-kanashimi.webp?v=3',
+    fun: 'madara-tanoshii.webp?v=3', peace: 'madara-peace.webp?v=3'
   };
   const missing = new Set();
   let exprTimer = null;
@@ -481,7 +481,7 @@
   setInterval(applyRoom, 10 * 60 * 1000);
 
   // ---------- 1分放置で寝る ----------
-  const SLEEP_FILE = 'madara-sleep.webp';
+  const SLEEP_FILE = 'madara-sleep.webp?v=3';
   function hourNow() { return new Date().getHours(); }
   function isLateNight() { const h = hourNow(); return h >= 2 && h < 5; }
   function isMorning() { const h = hourNow(); return h >= 5 && h < 9; }
