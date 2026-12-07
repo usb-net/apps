@@ -244,7 +244,6 @@
 
   <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
     <img id="madaraImg" src="madara-muhyojo.webp?v=3" alt="斑" draggable="false">
-    <span class="zzz" id="zzz" hidden>Zzz…</span>
     <div class="desk" aria-hidden="true"></div>
     <svg class="mug" viewBox="0 0 40 44" aria-hidden="true">
       <path d="M14 3 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
@@ -487,7 +486,6 @@
   function isMorning() { const h = hourNow(); return h >= 5 && h < 9; }
   const idleMs = () => isLateNight() ? 30000 : 60000;   // 深夜は寝落ちが早い
   let wokeAt = 0;
-  const zzz = $('zzz');
   let asleep = false, idleTimer = null;
   function goSleep() {
     if (chatSend.disabled) { resetIdle(); return; }   // 返事待ちの間は寝ない
@@ -496,7 +494,6 @@
       asleep = true;
       clearTimeout(exprTimer);
       img.src = SLEEP_FILE;
-      zzz.hidden = false;
     };
     probe.src = SLEEP_FILE;
   }
@@ -505,7 +502,6 @@
     asleep = false;
     wokeAt = Date.now();
     img.src = EXPRESSIONS.neutral;
-    zzz.hidden = true;
   }
   function resetIdle() {
     wake();
