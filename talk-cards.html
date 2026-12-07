@@ -816,7 +816,7 @@ ${qaText}
 
   try {
     // Gemini 用の中継サーバーのURLが入っていればそちら（無料枠）、空なら従来の中継サーバー（Claude）を使う
-    const GEMINI_URL = "";
+    const GEMINI_URL = "https://madara-gemini-worker.soneski300382.workers.dev";
     const res = await fetch(GEMINI_URL || "https://usb-net.soneski300382.workers.dev", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
