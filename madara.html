@@ -353,7 +353,7 @@
       const w = await (await fetch(url)).json();
       const d = w.daily, c = w.current;
       const day = i => `${i === 0 ? '今日' : '明日'}：${WMO[d.weather_code[i]] || '不明'}、最高${Math.round(d.temperature_2m_max[i])}℃、最低${Math.round(d.temperature_2m_min[i])}℃、降水確率${d.precipitation_probability_max[i] ?? '不明'}%`;
-      return `\n【天気情報・Open-Meteoから今取得した実データ】場所：${place.label}\n現在：${WMO[c.weather_code] || '不明'}、${Math.round(c.temperature_2m)}℃\n${day(0)}\n${day(1)}\n天気を聞かれているので、このデータだけを根拠に斑の口調で答えてください。傘や服装について一言添えてもよいです。データに無いことは言わないでください。`;
+      return `\n【天気情報・Open-Meteoから今取得した実データ】場所：${place.label}\n現在：${WMO[c.weather_code] || '不明'}、${Math.round(c.temperature_2m)}℃\n${day(0)}\n${day(1)}\n天気を聞かれているので、このデータだけを根拠に斑の口調で答えてください。傘や服装について一言添えてもよいです。数値は書かれている通りの値をそのまま使い、小数を付け足したり言い換えたりしないでください。データに無いことは言わないでください。`;
     } catch (e) {
       return '\n【天気情報】天気の取得に失敗しました。天気を推測で答えず、今は調べられなかったと斑の口調で短く伝えてください。';
     }
