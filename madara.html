@@ -277,18 +277,18 @@
     joy: 'madara-yorokobi.webp',
     anger: 'madara-ikari.webp',
     sad: 'madara-kanashimi.webp',
-    fun: 'madara-tanoshii.webp'
+    fun: 'madara-tanoshii.webp', peace: 'madara-peace.webp'
   };
   const missing = new Set();
   let exprTimer = null;
-  function setExpression(name) {
+  function setExpression(name, ms = 7000) {
     const file = EXPRESSIONS[name];
     if (!file || missing.has(name) || name === 'neutral') { img.src = EXPRESSIONS.neutral; return; }
     const probe = new Image();
     probe.onload = () => {
       img.src = file;
       clearTimeout(exprTimer);
-      exprTimer = setTimeout(() => { img.src = EXPRESSIONS.neutral; }, 7000);
+      exprTimer = setTimeout(() => { img.src = EXPRESSIONS.neutral; }, ms);
     };
     probe.onerror = () => { missing.add(name); };
     probe.src = file;
@@ -301,6 +301,7 @@
     const pool = loverPrompt ? TAP_LOVER : TAP_PUBLIC;
     let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastTap && pool.length > 1);
     lastTap = w;
+    if (Math.random() < 0.35) setExpression('peace', 3000);
     const el = document.createElement('span');
     el.className = 'tap-word';
     el.textContent = w;
