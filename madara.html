@@ -155,6 +155,19 @@
   .other-apps-title { font-size: 10.5px; color: rgba(255,255,255,0.45); margin-bottom: 4px; }
   .other-apps-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .other-apps-links a { font-size: 11px; color: rgba(255,255,255,0.6); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.25); }
+  .ai-note { font-size: 10.5px; color: rgba(255,255,255,0.45); margin-top: 6px; text-align: center; }
+  .log { width: 100%; margin-top: 12px; }
+  .log-toggle { background: none; border: 0; color: rgba(255,255,255,0.65); font-size: 12px; cursor: pointer; padding: 2px 0; }
+  .log-toggle::before { content: '▾ '; }
+  .log-toggle[aria-expanded="false"]::before { content: '▸ '; }
+  .log-list { max-height: 240px; overflow-y: auto; margin-top: 6px; padding: 8px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px; }
+  .log-list[hidden], .log-empty[hidden] { display: none; }
+  .log-row { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .log-who { flex: none; width: 3.2em; font-size: 11px; color: rgba(255,255,255,0.45); padding-top: 1px; }
+  .log-row.me .log-text { color: rgba(255,255,255,0.72); }
+  .log-row.md .log-text { color: #e9e0ff; }
+  .log-empty { font-size: 11.5px; color: rgba(255,255,255,0.4); }
   .tarot-btn {
     background: transparent; color: rgba(255,255,255,0.75);
     border: 1px solid rgba(255,255,255,0.25); border-radius: 14px;
@@ -210,17 +223,24 @@
     <input id="chatInput" type="text" placeholder="斑に話しかける…" autocomplete="off" enterkeyhint="send">
     <button id="chatSend">送信</button>
   </div>
+  <div class="ai-note">斑はAIで動いているため、間違ったことを言う場合があります。</div>
   <button type="button" class="tarot-btn" id="tarotBtn">タロットで占ってもらう</button>
   <div class="tarot" id="tarot" hidden>
     <div class="tarot-q" id="tarotQ"></div>
     <div class="tarot-row" id="tarotRow"></div>
     <div class="tarot-hint" id="tarotHint">カードを1枚ずつタップしてめくってください</div>
   </div>
+  <div class="log">
+    <button type="button" class="log-toggle" id="logToggle" aria-expanded="true" aria-controls="logList">会話ログ<span id="logCount"></span></button>
+    <div class="log-list" id="logList"></div>
+    <div class="log-empty" id="logEmpty">まだ会話はありません</div>
+  </div>
   <div class="privacy-note">
     <button type="button" id="privacyToggle" class="privacy-toggle" aria-expanded="false" aria-controls="privacyPanel">会話と記憶について</button>
     <div class="privacy-panel" id="privacyPanel" hidden>
       <div class="privacy-heading">斑との会話について</div>
-      <p class="privacy-body">斑との会話履歴は、このブラウザ内に保存されます。サイト運営者が、ブラウザに保存された会話履歴を一覧で確認する仕組みはありません。</p>
+      <p class="privacy-body">斑との会話履歴（直近60件まで）は、このブラウザ内に保存されます。サイト運営者が、ブラウザに保存された会話履歴を一覧で確認する仕組みはありません。</p>
+      <p class="privacy-body">斑の返事はAI（Claude）が作っています。MBTIの解説やプロフィールの内容も含めて、事実と違うことを言う場合があります。</p>
       <p class="privacy-body">MBTIは性格の傾向を見る枠組みで、医学的な診断ではありません。タロットは娯楽と振り返りのためのもので、未来を保証するものではありません。</p>
       <p class="privacy-body">天気を聞いた時だけ、天気を調べるために位置情報の許可を求めます。位置情報は保存しません。「〇〇の天気」のように地名を入れると、その場所の天気を調べます。</p>
       <p class="privacy-body">天気情報：<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:rgba(255,255,255,0.7)">Open-Meteo.com</a></p>
@@ -248,7 +268,8 @@
   const MODEL = 'claude-sonnet-4-6';
   const HISTORY_KEY = 'madaraHistory';
   const UNLOCK_KEY = 'madaraUnlock';
-  const HISTORY_LIMIT = 20;
+  const HISTORY_LIMIT = 60;   // 画面のログに残す件数（発言＋返事）
+  const API_LIMIT = 20;       // 斑に渡す直近の件数
   const ITER = 200000;
   const GATE_LINE = '……では、私の本名を聞いているなら答えてください。貴方にしか教えないはずなので。';
 
@@ -310,7 +331,32 @@
       return out.slice(-HISTORY_LIMIT);
     } catch (e) { return []; }
   }
-  function saveHistory() { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {} }
+  function saveHistory() { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {} renderLog(); }
+  function apiMessages() {
+    let h = history.slice(-API_LIMIT);
+    while (h.length && h[0].role !== 'user') h = h.slice(1);
+    return h.map(m => m.role === 'user' ? { role: m.role, content: shield(m.content) } : m);
+  }
+  function renderLog() {
+    const box = document.getElementById('logList');
+    if (!box) return;
+    box.innerHTML = '';
+    for (const m of history) {
+      const row = document.createElement('div');
+      row.className = 'log-row ' + (m.role === 'user' ? 'me' : 'md');
+      const who = document.createElement('span');
+      who.className = 'log-who';
+      who.textContent = m.role === 'user' ? 'あなた' : '斑';
+      const tx = document.createElement('span');
+      tx.className = 'log-text';
+      tx.textContent = m.content;
+      row.append(who, tx);
+      box.appendChild(row);
+    }
+    document.getElementById('logCount').textContent = history.length ? `（${history.length}）` : '';
+    document.getElementById('logEmpty').hidden = history.length > 0;
+    box.scrollTop = box.scrollHeight;
+  }
   const history = loadHistory();
 
   // ---------- 本名による恋人モード解除 ----------
@@ -656,6 +702,17 @@ ${detail}
     tarotBusy = false;
     tarotBtn.disabled = false;
   }
+  const logToggle = $('logToggle'), logList = $('logList');
+  try { if (localStorage.getItem('madaraLogClosed') === '1') { logToggle.setAttribute('aria-expanded', 'false'); logList.hidden = true; } } catch (e) {}
+  logToggle.addEventListener('click', () => {
+    const open = logToggle.getAttribute('aria-expanded') !== 'true';
+    logToggle.setAttribute('aria-expanded', String(open));
+    logList.hidden = !open;
+    try { localStorage.setItem('madaraLogClosed', open ? '0' : '1'); } catch (e) {}
+    if (open) logList.scrollTop = logList.scrollHeight;
+  });
+  renderLog();
+
   tarotBtn.addEventListener('click', () => {
     const q = chatInput.value.trim();
     chatInput.value = '';
@@ -712,7 +769,7 @@ ${detail}
           model: MODEL,
           max_tokens: maxTokens,
           system: buildSystem() + extra,
-          messages: history.map(m => m.role === 'user' ? { role: m.role, content: shield(m.content) } : m)
+          messages: apiMessages()
         })
       });
       if (!res.ok) {
@@ -763,7 +820,7 @@ ${detail}
     if (!confirm('会話も、斑が覚えたことも、すべて忘れさせますか？')) return;
     try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(UNLOCK_KEY); } catch (e) {}
     history.length = 0; loverPrompt = null; lastWasGate = false;
-    applyMode(); statusEl.textContent = '';
+    applyMode(); statusEl.textContent = ''; renderLog();
     show('……初めまして。MBTIのことなら何でもどうぞ。');
   });
 
