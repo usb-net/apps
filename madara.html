@@ -299,6 +299,8 @@
   'use strict';
   const WORKER_URL = 'https://usb-net.soneski300382.workers.dev';
   const MODEL = 'claude-sonnet-4-6';
+  // Gemini 用の中継サーバーのURL。入っていればこちらを使い、空なら上の WORKER_URL（Claude）を使う
+  const GEMINI_URL = '';
   const HISTORY_KEY = 'madaraHistory';
   const UNLOCK_KEY = 'madaraUnlock';
   const HISTORY_LIMIT = 60;   // 画面のログに残す件数（発言＋返事）
@@ -931,16 +933,12 @@ ${answers}
     show('……');
     try {
       history.push({ role: 'user', content: msg });
-      const res = await fetch(WORKER_URL, {
+      const res = await fetch(GEMINI_URL || WORKER_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'flower_chat',
-          model: MODEL,
-          max_tokens: maxTokens,
-          system: buildSystem() + extra,
-          messages: apiMessages()
-        })
+        body: JSON.stringify(GEMINI_URL
+          ? { max_tokens: maxTokens, system: buildSystem() + extra, messages: apiMessages() }
+          : { action: 'flower_chat', model: MODEL, max_tokens: maxTokens, system: buildSystem() + extra, messages: apiMessages() })
       });
       if (!res.ok) {
         const detail = (await res.text().catch(() => '')).slice(0, 120);
