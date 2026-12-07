@@ -62,9 +62,19 @@
     border-bottom: 0;
   }
 
-  .stage { width: min(62vw, 240px); cursor: pointer; user-select: none; touch-action: manipulation; }
+  .stage { position: relative; width: min(62vw, 240px); cursor: pointer; user-select: none; touch-action: manipulation; }
   .stage img { width: 100%; height: auto; display: block; pointer-events: none; }
   .stage.flinch { animation: flinch 0.45s ease; }
+  .zzz {
+    position: absolute; right: 2%; top: 4%;
+    font-size: 1.05rem; font-weight: 700; color: #111;
+    -webkit-text-stroke: 4px #fff; paint-order: stroke fill;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+    pointer-events: none;
+    animation: zzz 2.4s ease-in-out infinite;
+  }
+  .zzz[hidden] { display: none; }
+  @keyframes zzz { 0%,100% { transform: translateY(0); opacity: .85; } 50% { transform: translateY(-6px); opacity: 1; } }
   .bob { animation: bob 4.2s ease-in-out infinite; transform-origin: 100px 200px; }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   .eye { transform-box: fill-box; transform-origin: center; transition: transform 0.08s; }
@@ -147,6 +157,7 @@
   .other-apps-links a { font-size: 11px; color: rgba(255,255,255,0.6); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.25); }
   @media (prefers-reduced-motion: reduce) {
     .stage.flinch { animation: none; }
+    .zzz { animation: none; }
   }
 </style>
 </head>
@@ -161,6 +172,7 @@
 
   <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
     <img id="madaraImg" src="madara-muhyojo.webp" alt="斑" draggable="false">
+    <span class="zzz" id="zzz" hidden>Zzz…</span>
   </div>
 
   <div class="status" id="status"></div>
@@ -299,6 +311,37 @@
     probe.onerror = () => { missing.add(name); };
     probe.src = file;
   }
+
+  // ---------- 1分放置で寝る ----------
+  const SLEEP_FILE = 'madara-sleep.webp';
+  const IDLE_MS = 60000;
+  const zzz = $('zzz');
+  let asleep = false, idleTimer = null;
+  function goSleep() {
+    if (chatSend.disabled) { resetIdle(); return; }   // 返事待ちの間は寝ない
+    const probe = new Image();
+    probe.onload = () => {
+      asleep = true;
+      clearTimeout(exprTimer);
+      img.src = SLEEP_FILE;
+      zzz.hidden = false;
+    };
+    probe.src = SLEEP_FILE;
+  }
+  function wake() {
+    if (!asleep) return;
+    asleep = false;
+    img.src = EXPRESSIONS.neutral;
+    zzz.hidden = true;
+  }
+  function resetIdle() {
+    wake();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(goSleep, IDLE_MS);
+  }
+  ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev =>
+    document.addEventListener(ev, resetIdle, { passive: true, capture: true }));
+  resetIdle();
 
   const TAP_PUBLIC = ['……何か？', '触らないでください', '眼鏡がずれます', '子供扱いは遺憾です', '用件をどうぞ'];
   const TAP_LOVER = ['……くすぐったい', '人前ではやめてくださいね', '……もう少しだけなら', 'ふ', '景さんの手、温かいですね'];
