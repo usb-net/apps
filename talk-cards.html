@@ -815,14 +815,14 @@ ${qaText}
 ※「〜の傾向がある」「〜と考えられる」など、断言を避けた表現を使うこと。`;
 
   try {
-    const res = await fetch("https://usb-net.soneski300382.workers.dev", {
+    // Gemini 用の中継サーバーのURLが入っていればそちら（無料枠）、空なら従来の中継サーバー（Claude）を使う
+    const GEMINI_URL = "";
+    const res = await fetch(GEMINI_URL || "https://usb-net.soneski300382.workers.dev", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 2000,
-        messages: [{ role: "user", content: prompt }],
-      }),
+      body: JSON.stringify(GEMINI_URL
+        ? { app: "talk-cards", messages: [{ role: "user", content: prompt }] }
+        : { model: "claude-sonnet-4-6", max_tokens: 2000, messages: [{ role: "user", content: prompt }] }),
     });
     const data = await res.json();
     const text = data.content?.find(b => b.type === "text")?.text || "分析結果を取得できませんでした。";
