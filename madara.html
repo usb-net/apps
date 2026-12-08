@@ -373,7 +373,7 @@
 直前にあなたが本名を尋ね、ユーザーが名前らしきものを答えてきた場合、それは不正解です。「……違いますね。」のように短く冷たく返し、gate は false にしてください。正解を教えたりヒントを出したりは絶対にしないでください。`;
 
   const FORMAT_RULE = `
-マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は返事の気分に一番近いものを neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）から1つ選んでください。普段は neutral で構いません`;
+マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は返事の気分に一番近いものを neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）・birthday（誕生日）から1つ選んでください。birthday は誕生日やお祝いの話題のときだけ選んでください。普段は neutral で構いません`;
 
   const $ = id => document.getElementById(id);
   const speech = $('speech'), statusEl = $('status'), modeEl = $('mode');
@@ -468,7 +468,8 @@
     joy: 'madara-yorokobi.webp?v=3',
     anger: 'madara-ikari.webp?v=3',
     sad: 'madara-kanashimi.webp?v=3',
-    fun: 'madara-tanoshii.webp?v=3', peace: 'madara-peace.webp?v=3'
+    fun: 'madara-tanoshii.webp?v=3', peace: 'madara-peace.webp?v=3',
+    birthday: 'madara-birthday.webp?v=1'
   };
   const missing = new Set();
   let exprTimer = null;
