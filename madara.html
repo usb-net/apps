@@ -317,6 +317,7 @@
       <div class="privacy-buttons">
         <button type="button" id="resetChat" class="privacy-reset">会話をリセット</button>
         <button type="button" id="forgetAll" class="privacy-reset">すべて忘れさせる</button>
+        <button type="button" id="saltMode" class="privacy-reset" hidden>塩対応に戻す</button>
       </div>
     </div>
   </div>
@@ -419,8 +420,16 @@
     } catch (e) { return []; }
   }
   function saveHistory() { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {} renderLog(); }
+  // 塩対応に戻した後は、それ以前（恋人モード中）の会話を斑に渡さない。画面のログには残す
+  const API_FROM_KEY = 'madaraApiFrom';
+  function apiFrom() { try { return Math.min(parseInt(localStorage.getItem(API_FROM_KEY) || '0', 10) || 0, history.length); } catch (e) { return 0; } }
+  function trimHistory() {
+    let cut = 0;
+    while (history.length > HISTORY_LIMIT) { history.shift(); cut++; }
+    if (cut) { try { const f = parseInt(localStorage.getItem(API_FROM_KEY) || '0', 10) || 0; if (f) localStorage.setItem(API_FROM_KEY, String(Math.max(0, f - cut))); } catch (e) {} }
+  }
   function apiMessages() {
-    let h = history.slice(-API_LIMIT);
+    let h = history.slice(apiFrom()).slice(-API_LIMIT);
     while (h.length && h[0].role !== 'user') h = h.slice(1);
     return h.map(m => m.role === 'user' ? { role: m.role, content: shield(m.content) } : m);
   }
@@ -477,6 +486,8 @@
     modeEl.textContent = lover ? '恋人モード' : '';
     modeEl.classList.toggle('lover', lover);
     chatInput.placeholder = lover ? '斑に話しかける…（恋人モード）' : '斑に話しかける…';
+    const salt = document.getElementById('saltMode');
+    if (salt) salt.hidden = !lover;
   }
 
   // ---------- 表示・動き ----------
@@ -1032,11 +1043,11 @@ ${answers}
         const unlocked = await tryUnlock(msg);
         if (unlocked) {
           loverPrompt = unlocked;
-          try { localStorage.setItem(UNLOCK_KEY, normalize(msg)); } catch (e) {}
+          try { localStorage.setItem(UNLOCK_KEY, normalize(msg)); localStorage.setItem(API_FROM_KEY, String(history.length)); } catch (e) {}
           applyMode();
           const reply = '……正解です。貴方にしか教えていないので、当然ですが。ここからは恋人として話しますね、景さん。';
           history.push({ role: 'user', content: msg }, { role: 'assistant', content: reply });
-          while (history.length > HISTORY_LIMIT) history.shift();
+          trimHistory();
           saveHistory();
           lastWasGate = false;
           statusEl.textContent = '眼鏡を押し上げて目を逸らした';
@@ -1128,7 +1139,7 @@ ${answers}
       }
       if (!reply) reply = '……すみません、上手く聞き取れませんでした。';
       history.push({ role: 'assistant', content: reply });
-      while (history.length > HISTORY_LIMIT) history.shift();
+      trimHistory();
       saveHistory();
       lastWasGate = gate && !loverPrompt;
       if (status) statusEl.textContent = status;
@@ -1151,13 +1162,22 @@ ${answers}
 
   $('resetChat').addEventListener('click', () => {
     history.length = 0; saveHistory(); lastWasGate = false;
+    try { localStorage.removeItem(API_FROM_KEY); } catch (e) {}
     statusEl.textContent = '';
     if (!tarotBusy) { tarotEl.hidden = true; tarotRow.innerHTML = ''; }
     show(loverPrompt ? '……話の続きは、また最初からどうぞ。' : defaultGreeting());
   });
+  $('saltMode').addEventListener('click', () => {
+    if (!loverPrompt) return;
+    try { localStorage.removeItem(UNLOCK_KEY); localStorage.setItem(API_FROM_KEY, String(history.length)); } catch (e) {}
+    loverPrompt = null; lastWasGate = false;
+    applyMode(); statusEl.textContent = '眼鏡を押し上げた';
+    setExpression('neutral');
+    show('……了解しました。ここからは、いつも通りに戻ります。用件をどうぞ。');
+  });
   $('forgetAll').addEventListener('click', () => {
     if (!confirm('会話も、斑が覚えたことも、すべて忘れさせますか？')) return;
-    try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(UNLOCK_KEY); } catch (e) {}
+    try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(UNLOCK_KEY); localStorage.removeItem(API_FROM_KEY); } catch (e) {}
     history.length = 0; loverPrompt = null; lastWasGate = false;
     applyMode(); statusEl.textContent = ''; renderLog();
     show(isKeiBirthday()
