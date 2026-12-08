@@ -1106,7 +1106,17 @@ ${answers}
         if (!loverPrompt && r.reply.includes('本名を聞いているなら')) r.gate = true;
         return r;
       }
-      let { reply, status, gate, emotion } = await requestReply(extra + gateGuardExtra(msg, wasGate));
+      // 返事が遅い時は、待っている間に斑が一言はさむ（混雑時に「……」のまま待たされないように）
+      const waitLines = loverPrompt
+        ? ['……少し待ってください、景さん。言葉を選んでいます。', '……まだです。もう少しだけ。']
+        : ['……少々お待ちを。考えがまとまりません。', '……もう少しです。向こう側が混んでいるようで。'];
+      const waitTimers = [setTimeout(() => show(waitLines[0]), 7000), setTimeout(() => show(waitLines[1]), 18000)];
+      let reply, status, gate, emotion;
+      try {
+        ({ reply, status, gate, emotion } = await requestReply(extra + gateGuardExtra(msg, wasGate)));
+      } finally {
+        waitTimers.forEach(clearTimeout);
+      }
       // 話し方の質問なのに門前払いになったり、質問文を名前の答えと誤判定した場合は一度だけ聞き直す
       const wrongNameMisjudge = reply.includes('違いますね') && looksLikeQuestion(msg);
       if (!loverPrompt && (shouldRetryGate(msg, gate) || wrongNameMisjudge)) {
