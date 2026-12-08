@@ -44,23 +44,26 @@
     min-height: 3.2em;
     max-height: 34vh;
     overflow-y: auto;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 14px;
+    background: #ffffff;
+    color: #2a2438;
+    border: none;
+    border-radius: 16px;
     padding: 12px 14px;
     font-size: 0.92rem;
     line-height: 1.7;
     white-space: pre-wrap;
     word-break: break-word;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    margin-top: 14px;
   }
   .speech::after {
     content: "";
     position: absolute;
-    bottom: -9px; left: 50%;
+    top: -9px; left: 50%;
     transform: translateX(-50%);
     border: 9px solid transparent;
-    border-top-color: rgba(255,255,255,0.14);
-    border-bottom: 0;
+    border-bottom-color: #ffffff;
+    border-top: 0;
   }
 
   .stage { position: relative; width: min(70vw, 270px); cursor: pointer; user-select: none; touch-action: manipulation;
@@ -243,7 +246,7 @@
     <div class="mode" id="mode"></div>
   </header>
 
-  <div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div>
+  <div class="status" id="status"></div>
 
   <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
     <img id="madaraImg" src="madara-muhyojo.webp?v=3" alt="斑" draggable="false">
@@ -258,7 +261,7 @@
     </svg>
   </div>
 
-  <div class="status" id="status"></div>
+  <div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div>
 
   <div class="chat">
     <input id="chatInput" type="text" placeholder="斑に話しかける…" autocomplete="off" enterkeyhint="send">
