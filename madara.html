@@ -1019,7 +1019,7 @@ ${answers}
     try {
       history.push({ role: 'user', content: msg });
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 45000);   // 返事が来ないまま固まらないよう45秒で打ち切る
+      const timer = setTimeout(() => ctl.abort(), 120000);   // 返事が来ないまま固まらないよう120秒で打ち切る（Geminiの応答が遅い時があるため）
       const res = await fetch(GEMINI_URL || WORKER_URL, {
         signal: ctl.signal,
         method: 'POST',
