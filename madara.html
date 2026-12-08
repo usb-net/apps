@@ -473,18 +473,24 @@
   };
   const missing = new Set();
   let exprTimer = null;
+  // 景の誕生日（12月8日）は一日中、誕生日の姿を基本にする
+  function isKeiBirthday() { const d = new Date(); return d.getMonth() === 11 && d.getDate() === 8; }
+  function baseFile() { return isKeiBirthday() ? EXPRESSIONS.birthday : EXPRESSIONS.neutral; }
   function setExpression(name, ms = 7000) {
     const file = EXPRESSIONS[name];
-    if (!file || missing.has(name) || name === 'neutral') { img.src = EXPRESSIONS.neutral; return; }
+    if (!file || missing.has(name) || name === 'neutral') { img.src = baseFile(); return; }
     const probe = new Image();
     probe.onload = () => {
       img.src = file;
       clearTimeout(exprTimer);
-      exprTimer = setTimeout(() => { img.src = EXPRESSIONS.neutral; }, ms);
+      exprTimer = setTimeout(() => { img.src = baseFile(); }, ms);
     };
     probe.onerror = () => { missing.add(name); };
     probe.src = file;
   }
+  img.src = baseFile();
+  // 日付が変わったら基本の姿も切り替える（寝ている間はそのまま）
+  setInterval(() => { if (!asleep) img.src = baseFile(); }, 60 * 1000);
 
   // ---------- 部屋の昼夜（18時〜翌6時は夜の部屋） ----------
   function applyRoom() { const h = new Date().getHours(); stage.classList.toggle('night', h >= 18 || h < 6); }
@@ -515,7 +521,7 @@
     if (!asleep) return;
     asleep = false;
     wokeAt = Date.now();
-    img.src = EXPRESSIONS.neutral;
+    img.src = baseFile();
     zzz.hidden = true;
   }
   function resetIdle() {
