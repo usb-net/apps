@@ -54,9 +54,9 @@
     white-space: pre-wrap;
     word-break: break-word;
     box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-    margin-top: 14px;
   }
-  .speech::after {
+  .speech-wrap { position: relative; width: 100%; margin-top: 14px; }
+  .speech-wrap::after {
     content: "";
     position: absolute;
     top: -9px; left: 50%;
@@ -64,6 +64,7 @@
     border: 9px solid transparent;
     border-bottom-color: #ffffff;
     border-top: 0;
+    z-index: 1;
   }
 
   .stage { position: relative; width: min(70vw, 270px); cursor: pointer; user-select: none; touch-action: manipulation;
@@ -246,7 +247,7 @@
     <div class="mode" id="mode"></div>
   </header>
 
-  <div class="status" id="status"></div>
+  <div class="status" id="status">窓の外を見ている</div>
 
   <div class="stage" id="stage" aria-label="斑（タップできます）" role="button">
     <img id="madaraImg" src="madara-muhyojo.webp?v=3" alt="斑" draggable="false">
@@ -261,7 +262,7 @@
     </svg>
   </div>
 
-  <div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div>
+  <div class="speech-wrap"><div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div></div>
 
   <div class="chat">
     <input id="chatInput" type="text" placeholder="斑に話しかける…" autocomplete="off" enterkeyhint="send">
@@ -491,8 +492,8 @@
   };
   const missing = new Set();
   let exprTimer = null;
-  // 景の誕生日（12月8日）は一日中、誕生日の姿を基本にする
-  function isKeiBirthday() { const d = new Date(); return d.getMonth() === 11 && d.getDate() === 8; }
+  // 誕生日モード：12月中はずっと、誕生日の姿を基本にする（景の誕生日は12月8日）
+  function isKeiBirthday() { return new Date().getMonth() === 11; }
   function baseFile() { return isKeiBirthday() ? EXPRESSIONS.birthday : EXPRESSIONS.neutral; }
   function setExpression(name, ms = 7000) {
     const file = EXPRESSIONS[name];
@@ -1156,8 +1157,7 @@ ${answers}
       if (p) {
         loverPrompt = p;
         applyMode();
-        const d = new Date();
-        show(d.getMonth() === 11 && d.getDate() === 8
+        show(isKeiBirthday()
           ? '……お誕生日おめでとうございます、景さん。今日は何の話をしましょうか。'
           : '……おかえりなさい、景さん。');
       }
