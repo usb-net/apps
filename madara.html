@@ -496,8 +496,16 @@
       : '……MBTIのことなら何でもどうぞ。心理機能でも相性でも。';
   }
   show(defaultGreeting());
-  // 日付が変わったら基本の姿も切り替える（寝ている間はそのまま）
-  setInterval(() => { if (!asleep) img.src = baseFile(); }, 60 * 1000);
+  // 日付が変わったら基本の姿も切り替える（寝ている間はそのまま）。会話が始まっていなければ挨拶も合わせる
+  let lastBirthday = isKeiBirthday();
+  setInterval(() => {
+    if (!asleep) img.src = baseFile();
+    const nowBirthday = isKeiBirthday();
+    if (nowBirthday !== lastBirthday) {
+      lastBirthday = nowBirthday;
+      if (!history.length) show(defaultGreeting());
+    }
+  }, 60 * 1000);
 
   // ---------- 部屋の昼夜（18時〜翌6時は夜の部屋） ----------
   function applyRoom() { const h = new Date().getHours(); stage.classList.toggle('night', h >= 18 || h < 6); }
@@ -1093,7 +1101,9 @@ ${answers}
     try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(UNLOCK_KEY); } catch (e) {}
     history.length = 0; loverPrompt = null; lastWasGate = false;
     applyMode(); statusEl.textContent = ''; renderLog();
-    show('……初めまして。MBTIのことなら何でもどうぞ。');
+    show(isKeiBirthday()
+      ? '……初めまして。お誕生日おめでとうございます、景さん。'
+      : '……初めまして。MBTIのことなら何でもどうぞ。');
   });
 
   // ---------- 会話と記憶について（折りたたみ） ----------
