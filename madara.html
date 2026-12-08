@@ -1062,7 +1062,20 @@ ${answers}
     try {
       history.push({ role: 'user', content: msg });
       const wasGate = lastWasGate;
+      // 無料枠が混んでいる時（429・502・503）は、少し待って自動でやり直す
       async function requestReply(extraText) {
+        const waits = [2500, 6000];
+        for (let i = 0; ; i++) {
+          try { return await requestReplyOnce(extraText); }
+          catch (e) {
+            const busy = /HTTP (429|502|503|504)/.test(String(e && e.message));
+            if (!busy || i >= waits.length) throw e;
+            show(i === 0 ? '……少し混んでいるようです。もう一度聞いてみます。' : '……まだ混んでいますね。あと一回だけ。');
+            await new Promise(r => setTimeout(r, waits[i]));
+          }
+        }
+      }
+      async function requestReplyOnce(extraText) {
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(), 120000);   // 返事が来ないまま固まらないよう120秒で打ち切る（Geminiの応答が遅い時があるため）
         const res = await fetch(GEMINI_URL || WORKER_URL, {
@@ -1114,7 +1127,10 @@ ${answers}
     } catch (e) {
       history.length && history[history.length - 1].role === 'user' && history.pop();
       console.error(e);
-      show('……通信が上手くいかないようです。電波の良い所でもう一度どうぞ。（' + (e && e.message ? e.message : 'unknown') + '）');
+      const busyErr = /HTTP (429|502|503|504)/.test(String(e && e.message));
+      show(busyErr
+        ? '……向こう側が混み合っていて、返事が作れませんでした。少し時間を置いてもう一度どうぞ。'
+        : '……通信が上手くいかないようです。電波の良い所でもう一度どうぞ。（' + (e && e.message ? e.message : 'unknown') + '）');
     } finally {
       chatSend.disabled = false;
     }
