@@ -377,6 +377,19 @@
   const FORMAT_RULE = `
 マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は返事の気分に一番近いものを neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）・birthday（誕生日）から1つ選んでください。birthday は誕生日やお祝いの話題のときだけ選んでください。普段は neutral で構いません`;
 
+  // 特定の人の名前が出ただけで門前払いにならないよう、話し方の質問はページ側でも判定する
+  const SPEECH_STYLE_RE = /タメ口|敬語|話し方|口調|言葉遣い|ですます/;
+  const PERSONAL_TOPIC_RE = /好き|恋人|付き合|愛し|住所|本名|家族|デート|彼女|彼氏/;
+  const SPEECH_FALLBACK = '……私の話し方は基本がですます調と決まっているので、誰が相手でも変えるつもりはありません。';
+  function looksLikeQuestion(msg) { return /[？?]|ですか|ますか|でしょうか/.test(msg) || msg.length > 12; }
+  function gateGuardExtra(msg, wasGate) {
+    let ex = '';
+    if (wasGate && looksLikeQuestion(msg)) ex += '\n【注意】直前のユーザーの発言は質問文であり、名前の答えではありません。名前の答えとして扱わず、通常どおり答えてください。';
+    if (SPEECH_STYLE_RE.test(msg) && !PERSONAL_TOPIC_RE.test(msg)) ex += '\n【注意】この質問は話し方・口調についての質問です。特定の人の名前が出ていても個人的な質問ではありません。gate は false にし、話し方について普通に答えてください。';
+    return ex;
+  }
+  function shouldRetryGate(msg, gate) { return gate && SPEECH_STYLE_RE.test(msg) && !PERSONAL_TOPIC_RE.test(msg); }
+
   const $ = id => document.getElementById(id);
   const speech = $('speech'), statusEl = $('status'), modeEl = $('mode');
   const chatInput = $('chatInput'), chatSend = $('chatSend');
@@ -1044,34 +1057,48 @@ ${answers}
     show('……');
     try {
       history.push({ role: 'user', content: msg });
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 120000);   // 返事が来ないまま固まらないよう120秒で打ち切る（Geminiの応答が遅い時があるため）
-      const res = await fetch(GEMINI_URL || WORKER_URL, {
-        signal: ctl.signal,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(GEMINI_URL
-          ? { max_tokens: maxTokens, system: buildSystem() + extra, messages: apiMessages() }
-          : { action: 'flower_chat', model: MODEL, max_tokens: maxTokens, system: buildSystem() + extra, messages: apiMessages() })
-      }).finally(() => clearTimeout(timer));
-      if (!res.ok) {
-        const detail = (await res.text().catch(() => '')).slice(0, 120);
-        console.error('Worker error', res.status, detail);
-        throw new Error('HTTP ' + res.status);
+      const wasGate = lastWasGate;
+      async function requestReply(extraText) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 120000);   // 返事が来ないまま固まらないよう120秒で打ち切る（Geminiの応答が遅い時があるため）
+        const res = await fetch(GEMINI_URL || WORKER_URL, {
+          signal: ctl.signal,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(GEMINI_URL
+            ? { max_tokens: maxTokens, system: buildSystem() + extraText, messages: apiMessages() }
+            : { action: 'flower_chat', model: MODEL, max_tokens: maxTokens, system: buildSystem() + extraText, messages: apiMessages() })
+        }).finally(() => clearTimeout(timer));
+        if (!res.ok) {
+          const detail = (await res.text().catch(() => '')).slice(0, 120);
+          console.error('Worker error', res.status, detail);
+          throw new Error('HTTP ' + res.status);
+        }
+        const data = await res.json();
+        const rawText = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+        let r = { reply: '', status: '', gate: false, emotion: 'neutral' };
+        try {
+          const p = JSON.parse(rawText.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+          r.reply = String(p.reply || '').trim();
+          r.status = String(p.status || '').trim();
+          r.gate = p.gate === true;
+          if (typeof p.emotion === 'string') r.emotion = p.emotion;
+        } catch (e) {
+          r.reply = rawText;
+        }
+        if (!loverPrompt && r.reply.includes('本名を聞いているなら')) r.gate = true;
+        return r;
       }
-      const data = await res.json();
-      const rawText = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
-      let reply = '', status = '', gate = false, emotion = 'neutral';
-      try {
-        const p = JSON.parse(rawText.replace(/^```(?:json)?\s*|\s*```$/g, ''));
-        reply = String(p.reply || '').trim();
-        status = String(p.status || '').trim();
-        gate = p.gate === true;
-        if (typeof p.emotion === 'string') emotion = p.emotion;
-      } catch (e) {
-        reply = rawText;
+      let { reply, status, gate, emotion } = await requestReply(extra + gateGuardExtra(msg, wasGate));
+      // 話し方の質問なのに門前払いになったり、質問文を名前の答えと誤判定した場合は一度だけ聞き直す
+      const wrongNameMisjudge = reply.includes('違いますね') && looksLikeQuestion(msg);
+      if (!loverPrompt && (shouldRetryGate(msg, gate) || wrongNameMisjudge)) {
+        const retry = await requestReply(extra + gateGuardExtra(msg, wasGate) + '\n【再確認】直前のユーザーの質問は話し方・口調についての質問、または通常の質問文です。個人的な質問でも名前の答えでもありません。gate は false にし、質問の内容に普通に答えてください。');
+        reply = retry.reply; status = retry.status; gate = retry.gate; emotion = retry.emotion;
+        if (shouldRetryGate(msg, gate) || (reply.includes('違いますね') && SPEECH_STYLE_RE.test(msg) && !PERSONAL_TOPIC_RE.test(msg))) {
+          reply = SPEECH_FALLBACK; gate = false; emotion = 'neutral'; status = '眼鏡を押し上げた';
+        }
       }
-      if (!loverPrompt && reply.includes('本名を聞いているなら')) gate = true;
       if (!reply) reply = '……すみません、上手く聞き取れませんでした。';
       history.push({ role: 'assistant', content: reply });
       while (history.length > HISTORY_LIMIT) history.shift();
