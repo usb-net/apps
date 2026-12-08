@@ -489,6 +489,13 @@
     probe.src = file;
   }
   img.src = baseFile();
+  // 最初の挨拶も、景の誕生日はお祝いの言葉にする
+  function defaultGreeting() {
+    return isKeiBirthday()
+      ? '……お誕生日おめでとうございます、景さん。今日は何の話をしましょうか。'
+      : '……MBTIのことなら何でもどうぞ。心理機能でも相性でも。';
+  }
+  show(defaultGreeting());
   // 日付が変わったら基本の姿も切り替える（寝ている間はそのまま）
   setInterval(() => { if (!asleep) img.src = baseFile(); }, 60 * 1000);
 
@@ -1079,7 +1086,7 @@ ${answers}
     history.length = 0; saveHistory(); lastWasGate = false;
     statusEl.textContent = '';
     if (!tarotBusy) { tarotEl.hidden = true; tarotRow.innerHTML = ''; }
-    show(loverPrompt ? '……話の続きは、また最初からどうぞ。' : '……MBTIのことなら何でもどうぞ。心理機能でも相性でも。');
+    show(loverPrompt ? '……話の続きは、また最初からどうぞ。' : defaultGreeting());
   });
   $('forgetAll').addEventListener('click', () => {
     if (!confirm('会話も、斑が覚えたことも、すべて忘れさせますか？')) return;
