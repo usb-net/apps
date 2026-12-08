@@ -204,6 +204,8 @@
   .quiz-q { font-size: 13.5px; color: #fff; line-height: 1.6; margin: 4px 0 10px; }
   .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
   .quiz-opts button { padding: 10px 12px; font-size: 13px; text-align: left; line-height: 1.5; }
+  .wask-opts { display: flex; gap: 8px; }
+  .wask-opts button { flex: 1; background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px 12px; font-size: 13px; text-align: center; line-height: 1.5; cursor: pointer; }
   .tarot { width: 100%; margin-top: 10px; text-align: center; }
   .tarot[hidden] { display: none; }
   .tarot-q { font-size: 11.5px; color: rgba(255,255,255,0.6); margin-bottom: 8px; }
@@ -276,9 +278,9 @@
     <button type="button" class="tool-go" id="compatGo" disabled>斑に聞く</button>
   </div>
   <div class="tool" id="wask" hidden>
-    <div class="quiz-opts">
-      <button type="button" id="waskHere">はい、今いる場所の天気</button>
-      <button type="button" id="waskOther">いいえ、別の場所の天気</button>
+    <div class="wask-opts">
+      <button type="button" id="waskHere">今いる場所の天気</button>
+      <button type="button" id="waskOther">別の場所の天気</button>
     </div>
   </div>
   <div class="tool" id="quiz" hidden>
@@ -955,7 +957,7 @@ ${answers}
     if (place) { chatInput.value = ''; showTool(null); await weatherReply(place, false); return; }
     showTool($('wask'));
     statusEl.textContent = '窓の外を見ている';
-    show('……今いる場所の天気でいいですか？');
+    show('……どちらの天気を調べますか？');
   });
   $('waskHere').addEventListener('click', async () => {
     if (anyBusy()) return;
