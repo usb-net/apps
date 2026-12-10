@@ -396,6 +396,7 @@
         <button type="button" id="resetChat" class="privacy-reset">会話をリセット</button>
         <button type="button" id="forgetAll" class="privacy-reset">すべて忘れさせる</button>
         <button type="button" id="saltMode" class="privacy-reset" hidden>塩対応に戻す</button>
+        <button type="button" id="hungerDown" class="privacy-reset">空腹度を減らす</button>
       </div>
     </div>
   </div>
@@ -799,8 +800,13 @@
     const v = hungerNow(), f = $('hungerFill');
     if (f) { f.style.height = v + '%'; f.style.background = v <= 15 ? '#e05a5a' : v <= 35 ? '#e8b34b' : '#b48ce0'; }
     const m = $('hungerMeter'); if (m) m.setAttribute('aria-label', '空腹度 ' + Math.round(v));
+    const b = $('hungerDown'); if (b) b.textContent = '空腹度を減らす（現在' + Math.round(v) + '）';
     return v;
   }
+  $('hungerDown').addEventListener('click', () => {
+    saveHunger(Math.max(0, hungerNow() - 10));
+    hungerPrev = renderHunger();
+  });
   function hungerNote() {
     const v = hungerNow();
     return v <= 25 ? `\n【空腹】今はお腹が空いています（空腹度${Math.round(v)}）。話の流れで自然なら、赤身肉が食べたいなど空腹に軽く触れてもよいです。無理に触れる必要はありません。` : '';
