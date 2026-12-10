@@ -30,6 +30,25 @@
     align-items: center;
     padding: 16px 14px 20px;
   }
+  /* モード別の背景色（bodyの背景だけ。部屋の絵 .stage はそのまま）。1秒かけてゆっくり切り替える */
+  body::before, body::after {
+    content: ""; position: fixed; inset: 0; z-index: -1; opacity: 0;
+    transition: opacity 1s ease; pointer-events: none;
+  }
+  body::before { /* 恋人モード：紫を少しピンク寄りに */
+    background:
+      radial-gradient(ellipse at 30% 15%, #3a1a44 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 75%, #3a1f3f 0%, transparent 55%),
+      #0c0610;
+  }
+  body::after { /* 仕事しろモード：落ち着いた青緑寄り（恋人モードより優先） */
+    background:
+      radial-gradient(ellipse at 30% 15%, #12303a 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 75%, #16283f 0%, transparent 55%),
+      #050b10;
+  }
+  body.lover-on::before { opacity: 1; }
+  body.work-on::after { opacity: 1; }
   .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   header { text-align: center; }
   header h1 { font-size: 1.05rem; letter-spacing: 0.08em; font-weight: 600; }
@@ -318,6 +337,7 @@
         <button type="button" id="resetChat" class="privacy-reset">会話をリセット</button>
         <button type="button" id="forgetAll" class="privacy-reset">すべて忘れさせる</button>
         <button type="button" id="saltMode" class="privacy-reset" hidden>塩対応に戻す</button>
+        <button type="button" id="workMode" class="privacy-reset" hidden>仕事する</button>
       </div>
     </div>
   </div>
@@ -341,6 +361,8 @@
   const GEMINI_URL = 'https://madara-gemini-worker.soneski300382.workers.dev';
   const HISTORY_KEY = 'madaraHistory';
   const UNLOCK_KEY = 'madaraUnlock';
+  const WORK_KEY = 'madaraWorkMode';
+  const WORK_BREAK_KEY = 'madaraWorkLastBreak';
   const HISTORY_LIMIT = 60;   // 画面のログに残す件数（発言＋返事）
   const API_LIMIT = 20;       // 斑に渡す直近の件数
   const ITER = 200000;
@@ -382,6 +404,9 @@
   const FORMAT_RULE = `
 マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は返事の気分に一番近いものを neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）・birthday（誕生日）から1つ選んでください。birthday は誕生日やお祝いの話題のときだけ選んでください。返事の気分が喜び・楽しさ・苛立ち・悲しさに寄っているときは neutral にせず、joy・fun・anger・sad のうち一番近いものを選んでください。気分が平坦なときだけ neutral にしてください`;
 
+  const WORK_RULE = `
+【仕事しろモード】景さんは今作業中。斑は雑談に乗らず、返事は1〜2文で短くする。話が逸れたら「それは後で聞きます」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
+
   // 特定の人の名前が出ただけで門前払いにならないよう、話し方の質問はページ側でも判定する
   const SPEECH_STYLE_RE = /タメ口|敬語|話し方|口調|言葉遣い|ですます/;
   const PERSONAL_TOPIC_RE = /好き|恋人|付き合|愛し|住所|本名|家族|デート|彼女|彼氏/;
@@ -403,6 +428,9 @@
 
   let loverPrompt = null;
   let lastWasGate = false;
+  let workMode = false;
+  let workBreakTimer = null;
+  let lastWorkLine = '';
 
   // ---------- 保存 ----------
   function loadHistory() {
@@ -488,6 +516,57 @@
     chatInput.placeholder = lover ? '斑に話しかける…（恋人モード）' : '斑に話しかける…';
     const salt = document.getElementById('saltMode');
     if (salt) salt.hidden = !lover;
+    applyWorkMode();
+  }
+
+  // ---------- 仕事しろモード（恋人モードの中だけで使う） ----------
+  function pickWorkLine(pool) {
+    let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastWorkLine && pool.length > 1);
+    lastWorkLine = w;
+    return w;
+  }
+  function applyWorkMode() {
+    const on = workMode && !!loverPrompt;
+    document.body.classList.toggle('work-on', on);
+    const btn = document.getElementById('workMode');
+    if (btn) { btn.hidden = !loverPrompt; btn.textContent = workMode ? '仕事おわり' : '仕事する'; }
+    if (loverPrompt) modeEl.textContent = workMode ? '恋人モード・仕事しろモード' : '恋人モード';
+  }
+  function scheduleWorkBreak() {
+    clearTimeout(workBreakTimer);
+    if (!workMode) return;
+    let last = 0;
+    try { last = parseInt(localStorage.getItem(WORK_BREAK_KEY) || '0', 10) || 0; } catch (e) {}
+    const wait = last + 50 * 60 * 1000 - Date.now();
+    workBreakTimer = setTimeout(fireWorkBreak, Math.max(wait, 1000));
+  }
+  function fireWorkBreak() {
+    if (!workMode) return;
+    try { localStorage.setItem(WORK_BREAK_KEY, String(Date.now())); } catch (e) {}
+    wake();
+    show(pickWorkLine(WORK_BREAK));
+    scheduleWorkBreak();
+  }
+  function setWorkMode(on, silent) {
+    if (on && !loverPrompt) return;
+    workMode = on;
+    try {
+      if (on) {
+        localStorage.setItem(WORK_KEY, '1');
+        if (!silent) localStorage.setItem(WORK_BREAK_KEY, String(Date.now()));
+      } else {
+        localStorage.removeItem(WORK_KEY);
+        localStorage.removeItem(WORK_BREAK_KEY);
+      }
+    } catch (e) {}
+    applyWorkMode();
+    if (on) {
+      scheduleWorkBreak();
+      if (!silent) show(pickWorkLine(WORK_START));
+    } else {
+      clearTimeout(workBreakTimer);
+      if (!silent) show(pickWorkLine(WORK_END));
+    }
   }
 
   // ---------- 表示・動き ----------
@@ -542,7 +621,7 @@
   }
   img.src = baseFile();
   // 誕生日モードでは差分を先読みしておく（切り替え時の遅れ防止）
-  if (isKeiBirthday()) Object.values(BIRTHDAY_EXPRESSIONS).forEach(f => { const p = new Image(); p.src = f; });
+  if (isKeiBirthday()) [...Object.values(BIRTHDAY_EXPRESSIONS), 'madara-birthday-sleep.webp?v=1'].forEach(f => { const p = new Image(); p.src = f; });
   // 最初の挨拶も、景の誕生日はお祝いの言葉にする
   function defaultGreeting() {
     return isKeiBirthday()
@@ -568,6 +647,8 @@
 
   // ---------- 1分放置で寝る ----------
   const SLEEP_FILE = 'madara-sleep.webp?v=4';
+  const BIRTHDAY_SLEEP_FILE = 'madara-birthday-sleep.webp?v=1';
+  function sleepFile() { return isKeiBirthday() ? BIRTHDAY_SLEEP_FILE : SLEEP_FILE; }
   const zzz = $('zzz');
   function hourNow() { return new Date().getHours(); }
   function isLateNight() { const h = hourNow(); return h >= 2 && h < 5; }
@@ -577,14 +658,25 @@
   let asleep = false, idleTimer = null;
   function goSleep() {
     if (chatSend.disabled) { resetIdle(); return; }   // 返事待ちの間は寝ない
-    const probe = new Image();
-    probe.onload = () => {
+    const file = sleepFile();
+    const fallAsleep = (f) => {
       asleep = true;
       clearTimeout(exprTimer);
-      img.src = SLEEP_FILE;
+      img.src = f;
       zzz.hidden = false;
     };
-    probe.src = SLEEP_FILE;
+    const probe = new Image();
+    probe.onload = () => { fallAsleep(file); };
+    probe.onerror = () => {
+      // 誕生日用の寝姿が読めないときは通常の寝姿で代用する
+      if (file !== SLEEP_FILE && !missing.has(file)) {
+        missing.add(file);
+        const p2 = new Image();
+        p2.onload = () => { fallAsleep(SLEEP_FILE); };
+        p2.src = SLEEP_FILE;
+      }
+    };
+    probe.src = file;
   }
   function wake() {
     if (!asleep) return;
@@ -606,13 +698,20 @@
   const TAP_LOVER = ['……くすぐったい', '人前ではやめてくださいね', '……もう少しだけなら', 'ふ', '景さんの手、温かいですね'];
   const WAKE_PUBLIC = ['……寝てません', '起きてます。目を閉じて考えていただけです', '……今のは瞑想です', '寝てませんけど何か？', '……充電中だったので'];
   const WAKE_LOVER = ['……寝てません、景さん', '……あと五分だけ', '起きてます。目を閉じていただけです', '……景さんの手だと思ったら起きました'];
+  const WORK_START = ['……では作業時間です、景さん。終わるまで雑談には付き合いませんので', '始めましょうか。私はここで見ていますから手を止めないでください', '了解しました。話は終わってからまとめて聞きます'];
+  const TAP_WORK = ['手が止まっていますよ', '私を触っても作業は進みませんけど', '……今は駄目です', '続きをどうぞ', '構ってほしいなら先に終わらせてください', '集中切れるの早くないですか'];
+  const WAKE_WORK = ['……寝てません、見張ってました', 'おかえりなさい。進みました？', '戻ってきたのは休憩ですか、それとも逃避ですか'];
+  const WORK_BREAK = ['そろそろ休憩してください。根を詰めても効率は落ちる一方なので', '少し目を休めて水を飲んでください。それから再開です'];
+  const WORK_END = ['お疲れさまでした、景さん。……では話を聞きましょうか', '終わりました？よく頑張りましたね。……今なら構ってあげますよ', 'お疲れさまです。約束通りここからは景さんの時間です'];
   let lastTap = '';
   stage.addEventListener('click', ev => {
     const justWoke = Date.now() - wokeAt < 800;   // 寝ていた斑をこのタップで起こした
-    const pool = justWoke ? (loverPrompt ? WAKE_LOVER : WAKE_PUBLIC) : (loverPrompt ? TAP_LOVER : TAP_PUBLIC);
+    const pool = justWoke
+      ? (workMode ? WAKE_WORK : loverPrompt ? WAKE_LOVER : WAKE_PUBLIC)
+      : (workMode ? TAP_WORK : loverPrompt ? TAP_LOVER : TAP_PUBLIC);
     let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastTap && pool.length > 1);
     lastTap = w;
-    if (!justWoke && Math.random() < 0.35) setExpression('peace', 3000);
+    if (!justWoke && !workMode && Math.random() < 0.35) setExpression('peace', 3000);
     const el = document.createElement('span');
     el.className = 'tap-word';
     el.textContent = w;
@@ -703,7 +802,7 @@
   }
   function buildSystem() {
     if (loverPrompt) {
-      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${FORMAT_RULE}`;
+      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${workMode ? WORK_RULE : ''}${FORMAT_RULE}`;
     }
     return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${FORMAT_RULE}`;
   }
@@ -1195,14 +1294,20 @@ ${answers}
     if (!loverPrompt) return;
     try { localStorage.removeItem(UNLOCK_KEY); localStorage.setItem(API_FROM_KEY, String(history.length)); } catch (e) {}
     loverPrompt = null; lastWasGate = false;
+    setWorkMode(false, true);   // 塩対応に戻したら仕事しろモードも同時に終了する
     applyMode(); statusEl.textContent = '眼鏡を押し上げた';
     setExpression('neutral');
     show('……了解しました。ここからは、いつも通りに戻ります。用件をどうぞ。');
+  });
+  $('workMode').addEventListener('click', () => {
+    if (!loverPrompt) return;
+    setWorkMode(!workMode);
   });
   $('forgetAll').addEventListener('click', () => {
     if (!confirm('会話も、斑が覚えたことも、すべて忘れさせますか？')) return;
     try { localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(UNLOCK_KEY); localStorage.removeItem(API_FROM_KEY); } catch (e) {}
     history.length = 0; loverPrompt = null; lastWasGate = false;
+    setWorkMode(false, true);
     applyMode(); statusEl.textContent = ''; renderLog();
     show(isKeiBirthday()
       ? '……初めまして。お誕生日おめでとうございます、景さん。'
@@ -1231,6 +1336,14 @@ ${answers}
           ? '……お誕生日おめでとうございます、景さん。今日は何の話をしましょうか。'
           : '……おかえりなさい、景さん。');
       }
+    }
+    // 仕事しろモードの復元（恋人モードのときだけ。再読み込みしても続く）
+    if (loverPrompt) {
+      let w = null;
+      try { w = localStorage.getItem(WORK_KEY); } catch (e) {}
+      if (w === '1') setWorkMode(true, true);
+    } else {
+      try { localStorage.removeItem(WORK_KEY); localStorage.removeItem(WORK_BREAK_KEY); } catch (e) {}
     }
   })();
 })();
