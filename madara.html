@@ -519,18 +519,20 @@
     applyWorkMode();
   }
 
-  // ---------- 仕事しろモード（恋人モードの中だけで使う） ----------
+  // ---------- 仕事しろモード（恋人モードでなくても使える） ----------
   function pickWorkLine(pool) {
     let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastWorkLine && pool.length > 1);
     lastWorkLine = w;
     return w;
   }
   function applyWorkMode() {
-    const on = workMode && !!loverPrompt;
-    document.body.classList.toggle('work-on', on);
+    document.body.classList.toggle('work-on', workMode);
     const btn = document.getElementById('workMode');
-    if (btn) { btn.hidden = !loverPrompt; btn.textContent = workMode ? '仕事おわり' : '仕事する'; }
-    if (loverPrompt) modeEl.textContent = workMode ? '恋人モード・仕事しろモード' : '恋人モード';
+    if (btn) { btn.hidden = false; btn.textContent = workMode ? '仕事おわり' : '仕事する'; }
+    modeEl.textContent = loverPrompt
+      ? (workMode ? '恋人モード・仕事しろモード' : '恋人モード')
+      : (workMode ? '仕事しろモード' : '');
+    modeEl.classList.toggle('lover', !!loverPrompt);
   }
   function scheduleWorkBreak() {
     clearTimeout(workBreakTimer);
@@ -548,7 +550,6 @@
     scheduleWorkBreak();
   }
   function setWorkMode(on, silent) {
-    if (on && !loverPrompt) return;
     workMode = on;
     try {
       if (on) {
@@ -585,7 +586,6 @@
     joy: 'madara-birthday-joy.webp?v=1',
     anger: 'madara-birthday-anger.webp?v=1',
     sad: 'madara-birthday-sad.webp?v=1',
-    fun: 'madara-birthday-fun.webp?v=1'
   };
   const missing = new Set();
   let exprTimer = null;
@@ -804,7 +804,7 @@
     if (loverPrompt) {
       return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${workMode ? WORK_RULE : ''}${FORMAT_RULE}`;
     }
-    return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${FORMAT_RULE}`;
+    return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${workMode ? WORK_RULE : ''}${FORMAT_RULE}`;
   }
 
   // ---------- タロット（78枚。[名前, 正位置, 逆位置]） ----------
@@ -1300,7 +1300,6 @@ ${answers}
     show('……了解しました。ここからは、いつも通りに戻ります。用件をどうぞ。');
   });
   $('workMode').addEventListener('click', () => {
-    if (!loverPrompt) return;
     setWorkMode(!workMode);
   });
   $('forgetAll').addEventListener('click', () => {
@@ -1337,13 +1336,11 @@ ${answers}
           : '……おかえりなさい、景さん。');
       }
     }
-    // 仕事しろモードの復元（恋人モードのときだけ。再読み込みしても続く）
-    if (loverPrompt) {
+    // 仕事しろモードの復元（再読み込みしても続く）
+    {
       let w = null;
       try { w = localStorage.getItem(WORK_KEY); } catch (e) {}
       if (w === '1') setWorkMode(true, true);
-    } else {
-      try { localStorage.removeItem(WORK_KEY); localStorage.removeItem(WORK_BREAK_KEY); } catch (e) {}
     }
   })();
 })();
