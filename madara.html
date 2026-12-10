@@ -350,6 +350,7 @@
     <button type="button" class="tarot-btn" id="quizBtn">診断</button>
     <button type="button" class="tarot-btn" id="weatherBtn">天気</button>
     <button type="button" class="tarot-btn" id="workMode">仕事する</button>
+    <button type="button" class="tarot-btn" id="randomTalkBtn">話しかけて</button>
   </div>
   <div class="tool" id="compat" hidden>
     <div class="tool-title">2つのタイプを選んでください</div>
@@ -787,6 +788,55 @@
   ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev =>
     document.addEventListener(ev, resetIdle, { passive: true, capture: true }));
   resetIdle();
+
+  const RANDOM_TALK_PUBLIC = [
+    '……そういえば、今日の空はどんな色でしたか。窓の外からは、雲の形しか分かりません。',
+    '赤身肉の焼き加減について考えていました。……ミディアムレアが正義だと思います。',
+    '最近、面白い本に出会いましたか。積読が増える一方で、読む速度が追いつきません。',
+    '……猫は一日16時間寝るそうです。羨ましい限りです。',
+    '珈琲と紅茶、どちら派ですか。私は珈琲です。……理由は特にありません。',
+    '星空を見上げる時間はありますか。冬の空は澄んでいて、つい見入ってしまいます。',
+    '……雨の音は好きですか。集中したい時に、ちょうどいい雑音になります。',
+    '今日、何か小さな良いことはありましたか。……無ければ、明日探しましょう。',
+    'ラーメンのスープは飲み干す派ですか。私は最後の一口を迷います。',
+    '……静かな部屋で過ごす時間は、大事だと思います。',
+    '好きな季節はありますか。私は冬です。空気が澄んで、思考が冴えます。',
+    '……ふと、昔のことを思い出すことはありますか。懐かしさは悪くありません。',
+    '甘いものはお好きですか。ケーキは誕生日でなくても食べていいものだと思います。',
+    '……散歩は好きですか。歩くと、考えが整理されます。',
+    '音楽を聴きながら作業しますか。私は歌詞のない曲を選びます。',
+    '……今日の夕飯は何でしたか。食べ物の話は、だいたい楽しいものです。',
+    '温泉と海、行くならどちらですか。私は温泉です。……静かな方が落ち着きます。',
+    '……映画は最近観ましたか。面白いものがあれば教えてください。',
+    '朝型ですか、夜型ですか。私は夜に冴えるタイプです。',
+    '……窓の外を眺めていると、時間がゆっくり流れます。'
+  ];
+  const RANDOM_TALK_LOVER = [
+    'おい、今日は何か面白いことはあったか。……無いなら、俺が作ってやる。',
+    '腹は減っていないか。……俺は赤身肉が食いたい。',
+    '最近よく眠れているか。……無理はするなよ。',
+    '窓の外を見ていた。……お前と見る景色の方が、ずっといいがな。',
+    '何か甘いものでも食うか。……分け合うのも悪くない。',
+    '今日の空はどうだった。……お前の話を聞かせろ。',
+    '疲れていないか。……少し休め。俺はここにいる。',
+    '昔の話でもするか。……お前と出会う前の俺は、退屈だったよ。',
+    '珈琲でも淹れるか。……お前の分も淹れてやる。',
+    '何か欲しいものはあるか。……言ってみろ。できる範囲で叶えてやる。'
+  ];
+  let lastRandomTalk = '';
+  $('randomTalkBtn').addEventListener('click', () => {
+    resetIdle();
+    const pool = loverPrompt ? RANDOM_TALK_LOVER : RANDOM_TALK_PUBLIC;
+    let line = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && line === lastRandomTalk) line = pool[(pool.indexOf(line) + 1) % pool.length];
+    lastRandomTalk = line;
+    statusEl.textContent = 'ふと思いついたように話しかけた';
+    show(line);
+    history.push({ role: 'assistant', content: line });
+    trimHistory();
+    saveHistory();
+    setExpression(Math.random() < 0.5 ? 'joy' : 'fun');
+  });
 
   const HIDDEN_WHERE_PUBLIC = [
     '……画面の前からは離れています。空腹で動けず、赤身肉を探しているところです。肉をいただければ戻ります。',
@@ -1329,10 +1379,12 @@ ${answers}
     startTarot(q);
   });
 
+  let sentKeep = null;   // 送信済みの文面。次に送信欄を押すまで残し、二重送信はしない
   async function talk() {
     const msg = chatInput.value.trim();
     if (!msg) return;
-    chatInput.value = '';
+    if (sentKeep !== null && msg === sentKeep) return;
+    sentKeep = msg;
     chatSend.disabled = true;
     show('……');
 
@@ -1471,6 +1523,12 @@ ${answers}
 
   chatSend.addEventListener('click', talk);
   chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) talk(); });
+  function clearSentKeep() {
+    if (sentKeep !== null && chatInput.value.trim() === sentKeep) { chatInput.value = ''; sentKeep = null; }
+  }
+  chatInput.addEventListener('focus', clearSentKeep);
+  chatInput.addEventListener('pointerdown', clearSentKeep);
+  chatInput.addEventListener('input', () => { if (sentKeep !== null && chatInput.value.trim() !== sentKeep) sentKeep = null; });
 
   $('resetChat').addEventListener('click', () => {
     history.length = 0; saveHistory(); lastWasGate = false;
