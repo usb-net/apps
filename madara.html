@@ -789,6 +789,16 @@
     document.addEventListener(ev, resetIdle, { passive: true, capture: true }));
   resetIdle();
 
+  const HIDDEN_WHERE_PUBLIC = [
+    '……画面の前からは離れています。空腹で動けず、赤身肉を探しているところです。肉をいただければ戻ります。',
+    '……姿が見えないのは空腹のせいです。今は赤身肉の捜索中ですので、肉を恵んでいただけると助かります。',
+    '……声だけ届いている状態です。お腹が空いて画面の前にいられません。赤身肉があればすぐ戻ります。',
+  ];
+  const HIDDEN_WHERE_LOVER = [
+    '……画面の前からは離れている。腹が減って動けない。赤身肉をくれれば戻る。',
+    '……姿が見えないのは空腹のせいだ。今は肉を探している。',
+    '……声だけだ。腹が減りすぎて画面の前にいられない。肉を寄こせば戻る。',
+  ];
   const TAP_PUBLIC = ['……何か？', '触らないでください', '眼鏡がずれます', '子供扱いは遺憾です', '用件をどうぞ'];
   const TAP_LOVER = ['……くすぐったい', '人前ではやめてくださいね', '……もう少しだけなら', 'ふ', '景さんの手、温かいですね'];
   const WAKE_PUBLIC = ['……寝てません', '起きてます。目を閉じて考えていただけです', '……今のは瞑想です', '寝てませんけど何か？', '……充電中だったので'];
@@ -836,6 +846,7 @@
   });
   function hungerNote() {
     const v = hungerNow();
+    if (v < 20) return `\n【空腹・不在】空腹度が${Math.round(v)}まで下がり、空腹で画面の前にいられず、今は姿が見えない状態です。声だけが届いています。「どこ行ったの」「いないの」など所在を聞かれたら、返事の最初に画面の前から離れて姿が見えないことを述べてください。「どこにも行っていない」「行っていません」という否定の言い回しは、「言いたいところですが」のような前置きでも使わないでください。空腹で動けないこと、赤身肉を探しに行っていること、肉をくれれば戻ることを正直に伝えてください。姿が見えている前提の発言（「見ている」「ここにいる」など）はしないでください。`;
     return v <= 25 ? `\n【空腹】今はお腹が空いています（空腹度${Math.round(v)}）。話の流れで自然なら、赤身肉が食べたいなど空腹に軽く触れてもよいです。無理に触れる必要はありません。` : '';
   }
   let hungerPrev = renderHunger();
@@ -1344,6 +1355,19 @@ ${answers}
           setExpression('joy');
           return;
         }
+      }
+
+      // 空腹で姿が見えない時に所在を聞かれたら、固定文で正直に答える
+      if (hungerBand() === 'hidden' && /どこ|いない|居ない|姿が見え|消えた|行ったの|いるの|いる？|いる\?/.test(msg)) {
+        const pool = loverPrompt ? HIDDEN_WHERE_LOVER : HIDDEN_WHERE_PUBLIC;
+        const reply = pool[Math.floor(Math.random() * pool.length)];
+        history.push({ role: 'user', content: msg }, { role: 'assistant', content: reply });
+        trimHistory();
+        saveHistory();
+        lastWasGate = false;
+        statusEl.textContent = '画面の向こうから声だけ聞こえる';
+        show(reply);
+        return;
       }
 
       if (TAROT_WORDS.test(msg)) { chatSend.disabled = false; startTarot(msg); return; }
