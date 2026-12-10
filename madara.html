@@ -665,13 +665,35 @@
     if (isKeiBirthday() && BIRTHDAY_EXPRESSIONS[name]) return BIRTHDAY_EXPRESSIONS[name];
     return EXPRESSIONS[name];
   }
+  // 空腹度で待機中の表情が変わる：100 真顔 / 70 基本 / 50 哀 / 20 怒 / 20未満 非表示
+  let exprActive = false;
+  function hungerBand() {
+    const v = hungerNow();
+    return v >= 100 ? 'natural' : v >= 70 ? 'base' : v >= 50 ? 'sad' : v >= 20 ? 'anger' : 'hidden';
+  }
+  function idleFile() {
+    const b = hungerBand();
+    if (b === 'natural') return expressionFile('neutral');
+    if (b === 'sad') return expressionFile('sad');
+    if (b === 'anger') return expressionFile('anger');
+    return baseFile();
+  }
+  function applyIdle() {
+    if (asleep || exprActive) return;
+    if (hungerBand() === 'hidden') { img.style.visibility = 'hidden'; return; }
+    img.style.visibility = '';
+    const f = idleFile();
+    if (!img.src.endsWith(f)) img.src = f;
+  }
   function setExpression(name, ms = 12000) {
     const file = expressionFile(name);
-    if (!file || missing.has(file) || (name === 'neutral' && !isKeiBirthday())) { img.src = baseFile(); return; }
+    if (!file || missing.has(file) || (name === 'neutral' && !isKeiBirthday())) { applyIdle(); return; }
     const showFile = (f) => {
+      exprActive = true;
+      img.style.visibility = '';
       img.src = f;
       clearTimeout(exprTimer);
-      exprTimer = setTimeout(() => { img.src = baseFile(); }, ms);
+      exprTimer = setTimeout(() => { exprActive = false; applyIdle(); }, ms);
     };
     const probe = new Image();
     probe.onload = () => { showFile(file); };
@@ -702,7 +724,7 @@
   // 日付が変わったら基本の姿も切り替える（寝ている間はそのまま）。会話が始まっていなければ挨拶も合わせる
   let lastBirthday = isKeiBirthday();
   setInterval(() => {
-    if (!asleep) img.src = baseFile();
+    applyIdle();
     const nowBirthday = isKeiBirthday();
     if (nowBirthday !== lastBirthday) {
       lastBirthday = nowBirthday;
@@ -715,7 +737,7 @@
   applyRoom();
   setInterval(applyRoom, 10 * 60 * 1000);
 
-  // ---------- 1分放置で寝る ----------
+  // ---------- 3分放置で寝る ----------
   const SLEEP_FILE = 'madara-sleep.webp?v=4';
   const BIRTHDAY_SLEEP_FILE = 'madara-birthday-sleep.webp?v=1';
   function sleepFile() { return isKeiBirthday() ? BIRTHDAY_SLEEP_FILE : SLEEP_FILE; }
@@ -723,7 +745,7 @@
   function hourNow() { return new Date().getHours(); }
   function isLateNight() { const h = hourNow(); return h >= 2 && h < 5; }
   function isMorning() { const h = hourNow(); return h >= 5 && h < 9; }
-  const idleMs = () => isLateNight() ? 30000 : 60000;   // 深夜は寝落ちが早い
+  const idleMs = () => 180000;   // 3分放置で寝る
   let wokeAt = 0;
   let asleep = false, idleTimer = null;
   function goSleep() {
@@ -731,9 +753,12 @@
     const file = sleepFile();
     const fallAsleep = (f) => {
       asleep = true;
+      exprActive = false;
       clearTimeout(exprTimer);
       img.src = f;
-      zzz.hidden = false;
+      const hiddenBand = hungerBand() === 'hidden';
+      img.style.visibility = hiddenBand ? 'hidden' : '';
+      zzz.hidden = hiddenBand;
     };
     const probe = new Image();
     probe.onload = () => { fallAsleep(file); };
@@ -752,8 +777,8 @@
     if (!asleep) return;
     asleep = false;
     wokeAt = Date.now();
-    img.src = baseFile();
     zzz.hidden = true;
+    applyIdle();
   }
   function resetIdle() {
     wake();
@@ -802,6 +827,7 @@
     if (f) { f.style.height = v + '%'; f.style.background = v <= 15 ? '#e05a5a' : v <= 35 ? '#e8b34b' : '#b48ce0'; }
     const m = $('hungerMeter'); if (m) m.setAttribute('aria-label', '空腹度 ' + Math.round(v));
     const b = $('hungerDown'); if (b) b.textContent = '空腹度を減らす（現在' + Math.round(v) + '）';
+    applyIdle();
     return v;
   }
   $('hungerDown').addEventListener('click', () => {
