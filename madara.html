@@ -294,7 +294,7 @@
     <button type="button" class="tarot-btn" id="compatBtn">相性</button>
     <button type="button" class="tarot-btn" id="quizBtn">診断</button>
     <button type="button" class="tarot-btn" id="weatherBtn">天気</button>
-    <button type="button" class="tarot-btn" id="workMode">仕事</button>
+    <button type="button" class="tarot-btn" id="workMode">仕事する</button>
   </div>
   <div class="tool" id="compat" hidden>
     <div class="tool-title">2つのタイプを選んでください</div>
@@ -406,7 +406,7 @@
 マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）・birthday（誕生日）から、相手の発言の感情も含めた会話全体の温度で積極的に1つ選んでください。少しでも嬉しさ・照れ・満足があれば joy、冗談・軽い笑い・猫や好きなものの話題への食いつきがあれば fun、苛立ち・呆れ・心外だという反論があれば anger、残念・心配・同情があれば sad を選んでください。相手が落ち込んでいる・残念な話をしているときは、返事が励ましでも sad を選んでください。相手にからかわれたり批判されたりしたときは anger を選んでください。斑は感情を表に出しにくい性格ですが、返事の中の小さな感情の揺れ（「……」の間、言い淀み、乾いた冗談、皮肉など）も拾ってください。事務的な確認や事実の説明だけで温度が無いときだけ neutral にしてください。birthday は誕生日やお祝いの話題のときだけ選んでください`;
 
   const WORK_RULE = `
-【仕事しろモード】景さんは今作業中。斑は雑談に乗らず、返事は1〜2文で短くする。話が逸れたら「それは後で聞きます」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
+【仕事しろモード】景さんは今作業中。斑は雑談に乗らず、返事は50字以内で簡潔にする。話が逸れたら「それは後で聞きます」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
 
   // 特定の人の名前が出ただけで門前払いにならないよう、話し方の質問はページ側でも判定する
   const SPEECH_STYLE_RE = /タメ口|敬語|話し方|口調|言葉遣い|ですます/;
@@ -529,7 +529,7 @@
   function applyWorkMode() {
     document.body.classList.toggle('work-on', workMode);
     const btn = document.getElementById('workMode');
-    if (btn) { btn.textContent = workMode ? '仕事中' : '仕事'; btn.classList.toggle('active', workMode); }
+    if (btn) { btn.textContent = workMode ? '仕事おわり' : '仕事する'; btn.classList.toggle('active', workMode); }
     modeEl.textContent = loverPrompt
       ? (workMode ? '恋人モード・仕事しろモード' : '恋人モード')
       : (workMode ? '仕事しろモード' : '');
@@ -699,7 +699,7 @@
   const TAP_LOVER = ['……くすぐったい', '人前ではやめてくださいね', '……もう少しだけなら', 'ふ', '景さんの手、温かいですね'];
   const WAKE_PUBLIC = ['……寝てません', '起きてます。目を閉じて考えていただけです', '……今のは瞑想です', '寝てませんけど何か？', '……充電中だったので'];
   const WAKE_LOVER = ['……寝てません、景さん', '……あと五分だけ', '起きてます。目を閉じていただけです', '……景さんの手だと思ったら起きました'];
-  const WORK_START = ['……では作業時間です、景さん。終わるまで雑談には付き合いませんので', '始めましょうか。私はここで見ていますから手を止めないでください', '了解しました。話は終わってからまとめて聞きます'];
+  const WORK_START = ['解りました。励んでください。返事は50字以内で簡潔にします。終わったら同じボタンを押して教えてください。'];
   const TAP_WORK = ['手が止まっていますよ', '私を触っても作業は進みませんけど', '……今は駄目です', '続きをどうぞ', '構ってほしいなら先に終わらせてください', '集中切れるの早くないですか'];
   const WAKE_WORK = ['……寝てません、見張ってました', 'おかえりなさい。進みました？', '戻ってきたのは休憩ですか、それとも逃避ですか'];
   const WORK_BREAK = ['そろそろ休憩してください。根を詰めても効率は落ちる一方なので', '少し目を休めて水を飲んでください。それから再開です'];
