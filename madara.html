@@ -101,6 +101,14 @@
   .stage.night .desk { background: linear-gradient(180deg, #a8754a 0%, #7e5535 45%, #5e3e27 100%); }
   .stage.night .desk::before { background: #c08d5c; }
   .mug { position: absolute; right: 5%; bottom: 7.5%; width: 12%; z-index: 3; pointer-events: none; }
+  /* ご飯（赤身肉）。タップで食べさせる */
+  .food { position: absolute; right: 3%; bottom: 6.5%; width: 17%; z-index: 3; background: none; border: none; padding: 0; cursor: pointer; }
+  .food svg { width: 100%; height: auto; display: block; }
+  /* 空腹度メーター（左端に縦） */
+  .hunger { position: absolute; left: 5px; top: 9%; height: 54%; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+  .hunger-bar { flex: 1; width: 9px; border-radius: 5px; background: rgba(20,14,34,.55); border: 1px solid rgba(255,255,255,.35); position: relative; overflow: hidden; }
+  .hunger-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 70%; background: #b48ce0; transition: height .6s ease, background .6s ease; }
+  .hunger-label { writing-mode: vertical-rl; font-size: 9px; color: #e8def7; letter-spacing: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.65); }
   .zzz {
     position: absolute; right: 5%; top: 6%; z-index: 4;
     font-size: 1.05rem; font-weight: 700; color: #111;
@@ -273,13 +281,21 @@
     <img id="madaraImg" src="madara-muhyojo.webp?v=3" alt="斑" draggable="false">
     <span class="zzz" id="zzz" hidden>Zzz…</span>
     <div class="desk" aria-hidden="true"></div>
-    <svg class="mug" viewBox="0 0 40 44" aria-hidden="true">
-      <path d="M14 3 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-      <path d="M22 1 q-3 4 0 8 q3 4 0 8" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-      <rect x="4" y="20" width="24" height="22" rx="3" fill="#8e68be"/>
-      <rect x="4" y="20" width="24" height="4" rx="2" fill="#6e4f99"/>
-      <path d="M28 25 h4 a5 5 0 0 1 0 10 h-4" fill="none" stroke="#8e68be" stroke-width="3"/>
-    </svg>
+    <div class="hunger" id="hungerMeter" role="img" aria-label="空腹度">
+      <div class="hunger-bar"><div class="hunger-fill" id="hungerFill"></div></div>
+      <span class="hunger-label">空腹度</span>
+    </div>
+    <button type="button" class="food" id="foodBtn" aria-label="赤身肉をあげる">
+      <svg viewBox="0 0 48 44" aria-hidden="true">
+        <path d="M18 2 q-3 4 0 8 q3 4 0 7" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+        <path d="M28 0 q-3 4 0 8 q3 4 0 7" fill="none" stroke="#c9bfd6" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+        <ellipse cx="24" cy="37" rx="20" ry="5" fill="#ddd6ea"/>
+        <ellipse cx="24" cy="36" rx="15" ry="3.6" fill="#c6bde0"/>
+        <path d="M10 31 q-2 -9 8 -11 q12 -3 19 2 q6 4 3 10 q-3 6 -14 6 q-13 0 -16 -7" fill="#a94438" stroke="#7c2d24" stroke-width="1.5"/>
+        <path d="M16 24 l4 8 M24 22 l4 9 M32 23 l4 8" stroke="#7c2d24" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+        <ellipse cx="20" cy="26" rx="5" ry="2.2" fill="#e8a08a" opacity=".55"/>
+      </svg>
+    </button>
   </div>
 
   <div class="speech-wrap"><div class="speech" id="speech">……MBTIのことなら何でもどうぞ。心理機能でも相性でも。</div></div>
@@ -582,6 +598,7 @@
     anger: 'madara-ikari.webp?v=3',
     sad: 'madara-kanashimi.webp?v=3',
     fun: 'madara-tanoshii.webp?v=3', peace: 'madara-peace.webp?v=3',
+    mogumogu: 'madara-mogumogu.webp?v=1',
     birthday: 'madara-birthday.webp?v=3'
   };
   // 誕生日モード中の表情差分（帽子とケーキのまま喜怒哀楽を変える。無い表情は通常の表情を使う）
@@ -589,6 +606,7 @@
     joy: 'madara-birthday-joy.webp?v=1',
     anger: 'madara-birthday-anger.webp?v=1',
     sad: 'madara-birthday-sad.webp?v=1',
+    mogumogu: 'madara-birthday-mogumogu.webp?v=1',
   };
   const missing = new Set();
   let exprTimer = null;
@@ -625,6 +643,7 @@
   img.src = baseFile();
   // 誕生日モードでは差分を先読みしておく（切り替え時の遅れ防止）
   if (isKeiBirthday()) [...Object.values(BIRTHDAY_EXPRESSIONS), 'madara-birthday-sleep.webp?v=1'].forEach(f => { const p = new Image(); p.src = f; });
+  { const p = new Image(); p.src = EXPRESSIONS.mogumogu; }
   // 最初の挨拶も、景の誕生日はお祝いの言葉にする
   function defaultGreeting() {
     return isKeiBirthday()
@@ -706,11 +725,65 @@
   const WAKE_WORK = ['……寝てません、見張ってました', 'おかえりなさい。進みました？', '戻ってきたのは休憩ですか、それとも逃避ですか'];
   const WORK_BREAK = ['そろそろ休憩してください。根を詰めても効率は落ちる一方なので', '少し目を休めて水を飲んでください。それから再開です'];
   const WORK_END = ['お疲れさまでした、景さん。……では話を聞きましょうか', '終わりました？よく頑張りましたね。……今なら構ってあげますよ', 'お疲れさまです。約束通りここからは景さんの時間です'];
+
+  // ---------- 空腹度とご飯（赤身肉） ----------
+  const HUNGER_KEY = 'madaraHunger', HUNGER_TS_KEY = 'madaraHungerTs';
+  const HUNGER_DECAY_MS = 3 * 60 * 1000;   // 3分で1減る（離れている間も減る）
+  let hunger = 70, hungerTs = Date.now();
+  try {
+    const h = parseFloat(localStorage.getItem(HUNGER_KEY)), t = parseInt(localStorage.getItem(HUNGER_TS_KEY), 10);
+    if (!isNaN(h) && !isNaN(t)) { hunger = h; hungerTs = t; }
+  } catch (e) {}
+  function hungerNow() {
+    const dec = Math.floor((Date.now() - hungerTs) / HUNGER_DECAY_MS);
+    return Math.max(0, Math.min(100, hunger - dec));
+  }
+  function saveHunger(v) {
+    hunger = v; hungerTs = Date.now();
+    try { localStorage.setItem(HUNGER_KEY, String(v)); localStorage.setItem(HUNGER_TS_KEY, String(hungerTs)); } catch (e) {}
+  }
+  function renderHunger() {
+    const v = hungerNow(), f = $('hungerFill');
+    if (f) { f.style.height = v + '%'; f.style.background = v <= 15 ? '#e05a5a' : v <= 35 ? '#e8b34b' : '#b48ce0'; }
+    const m = $('hungerMeter'); if (m) m.setAttribute('aria-label', '空腹度 ' + Math.round(v));
+    return v;
+  }
+  function hungerNote() {
+    const v = hungerNow();
+    return v <= 25 ? `\n【空腹】今はお腹が空いています（空腹度${Math.round(v)}）。話の流れで自然なら、赤身肉が食べたいなど空腹に軽く触れてもよいです。無理に触れる必要はありません。` : '';
+  }
+  let hungerPrev = renderHunger();
+  setInterval(() => {
+    const v = renderHunger();
+    if (hungerPrev > 30 && v <= 30) show('……小腹が空いてきました。赤身肉でも焼きましょうか');
+    if (hungerPrev > 10 && v <= 10) show('……お腹が空いて集中できません');
+    hungerPrev = v;
+  }, 30000);
+  const FEED_LINES = ['……もぐもぐ。赤身肉は正義です', 'いただきます。……もぐもぐ', '焼き加減がちょうどいいです。もぐもぐ', '……もぐ。タンパク質は大事ですから', '悪くないです。もぐもぐ'];
+  const FEED_FULL = ['……もう満腹です。これ以上は無理です', '満腹です。……気持ちだけ受け取ります'];
+  const TAP_HUNGRY = ['……お腹が空きました', '赤身肉が食べたいです', '小腹が空いて集中できません'];
+  let chewing = false;
+  $('foodBtn').addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (chewing) return;
+    if (asleep) wake();
+    const v = hungerNow();
+    if (v >= 100) { show(FEED_FULL[Math.floor(Math.random() * FEED_FULL.length)]); return; }
+    saveHunger(Math.min(100, v + 30));
+    hungerPrev = renderHunger();
+    chewing = true;
+    setExpression('mogumogu', 4000);
+    show(FEED_LINES[Math.floor(Math.random() * FEED_LINES.length)]);
+    if (!reduceMotion) { stage.classList.remove('flinch'); void stage.offsetWidth; stage.classList.add('flinch'); }
+    setTimeout(() => { chewing = false; }, 4000);
+  });
+
   let lastTap = '';
   stage.addEventListener('click', ev => {
     const justWoke = Date.now() - wokeAt < 800;   // 寝ていた斑をこのタップで起こした
     const pool = justWoke
       ? (workMode ? WAKE_WORK : loverPrompt ? WAKE_LOVER : WAKE_PUBLIC)
+      : (!workMode && hungerNow() <= 30 && Math.random() < 0.3) ? TAP_HUNGRY
       : (workMode ? TAP_WORK : loverPrompt ? TAP_LOVER : TAP_PUBLIC);
     let w; do { w = pool[Math.floor(Math.random() * pool.length)]; } while (w === lastTap && pool.length > 1);
     lastTap = w;
@@ -805,9 +878,9 @@
   }
   function buildSystem() {
     if (loverPrompt) {
-      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${workMode ? WORK_RULE : ''}${FORMAT_RULE}`;
+      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${workMode ? WORK_RULE : ''}${hungerNote()}${FORMAT_RULE}`;
     }
-    return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${workMode ? WORK_RULE : ''}${FORMAT_RULE}`;
+    return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${workMode ? WORK_RULE : ''}${hungerNote()}${FORMAT_RULE}`;
   }
 
   // ---------- タロット（78枚。[名前, 正位置, 逆位置]） ----------
