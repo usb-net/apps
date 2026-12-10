@@ -215,12 +215,12 @@
   .tarot-btn {
     background: var(--accent); color: #1a1430; font-weight: 600;
     border: none; border-radius: 12px;
-    font-size: 12px; padding: 6px 14px; cursor: pointer; margin-top: 8px;
+    font-size: 12px; padding: 6px 4px; cursor: pointer; margin-top: 8px; flex: 1 1 0; white-space: nowrap;
   }
   .tarot-btn:hover { filter: brightness(1.08); }
   .tarot-btn.active { background: #fff; color: #1a1430; box-shadow: inset 0 0 0 2px var(--accent); }
   .tarot-btn:disabled { opacity: .4; cursor: default; }
-  .tool-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .tool-row { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; width: 100%; }
   .tool { width: 100%; margin-top: 10px; text-align: center; }
   .tool[hidden] { display: none; }
   .tool-title { font-size: 12px; color: rgba(255,255,255,0.75); margin-bottom: 8px; }
@@ -350,8 +350,8 @@
     <button type="button" class="tarot-btn" id="compatBtn">相性</button>
     <button type="button" class="tarot-btn" id="quizBtn">診断</button>
     <button type="button" class="tarot-btn" id="weatherBtn">天気</button>
-    <button type="button" class="tarot-btn" id="workMode">仕事する</button>
-    <button type="button" class="tarot-btn" id="randomTalkBtn">話しかけて</button>
+    <button type="button" class="tarot-btn" id="workMode">仕事</button>
+    <button type="button" class="tarot-btn" id="randomTalkBtn">話す</button>
   </div>
   <div class="tool" id="compat" hidden>
     <div class="tool-title">2つのタイプを選んでください</div>
@@ -595,7 +595,7 @@
   function applyWorkMode() {
     document.body.classList.toggle('work-on', workMode);
     const btn = document.getElementById('workMode');
-    if (btn) { btn.textContent = workMode ? '仕事おわり' : '仕事する'; btn.classList.toggle('active', workMode); }
+    if (btn) { btn.textContent = workMode ? '仕事中' : '仕事'; btn.classList.toggle('active', workMode); }
     modeEl.textContent = loverPrompt
       ? (workMode ? '恋人モード・仕事しろモード' : '恋人モード')
       : (workMode ? '仕事しろモード' : '');
