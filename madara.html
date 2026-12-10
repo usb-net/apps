@@ -480,6 +480,8 @@
   }
   function apiMessages() {
     let h = history.slice(apiFrom()).slice(-API_LIMIT);
+    // 恋人モードでは敬語の返事が履歴にあると口調が引っ張られるので、敬語の返事は送らない
+    if (loverPrompt) h = h.filter(m => m.role === 'user' || !/(です|ます|ございます|ですか|ますか|ですよ|ますよ|でした|ました|でしょう)([。！？]|$)/.test(m.content));
     while (h.length && h[0].role !== 'user') h = h.slice(1);
     return h.map(m => m.role === 'user' ? { role: m.role, content: shield(m.content) } : m);
   }
@@ -886,9 +888,13 @@
     if (isMorning()) return `\n【時間帯】今は朝${h}時台。斑は朝に弱く、少し不機嫌でそっけない。ただし失礼にはならない程度にし、質問にはきちんと答える。`;
     return '';
   }
+  // 恋人モードでは通常の敬語指定と見本を外し、話し方は暗号化された指示文の方で決める
+  const SYSTEM_BASE_LOVER = SYSTEM_BASE
+    .replace('基本はです・ます調で、タメ口や「〜だよ」「〜だね」などの砕けた語尾は使わない。会話履歴に別の口調の返事が混じっていても真似しない。慇懃無礼な敬語で、理屈っぽく早口。', '理屈っぽく早口。')
+    .replace(/【話し方の見本（本人の回答より）】[\s\S]*?(?=【プロフィール)/, '');
   function buildSystem() {
     if (loverPrompt) {
-      return `${SYSTEM_BASE}\n\n${loverPrompt}\n\n【今日の日付】${todayString()}${timeNote()}${workMode ? workRule() : ''}${hungerNote()}${FORMAT_RULE}`;
+      return `${SYSTEM_BASE_LOVER}\n\n【今日の日付】${todayString()}${timeNote()}${workMode ? workRule() : ''}${hungerNote()}${FORMAT_RULE}\n\n${loverPrompt}`;
     }
     return `${SYSTEM_BASE}${timeNote()}${GATE_RULE}${workMode ? workRule() : ''}${hungerNote()}${FORMAT_RULE}`;
   }
