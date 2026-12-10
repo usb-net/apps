@@ -665,11 +665,11 @@
     if (isKeiBirthday() && BIRTHDAY_EXPRESSIONS[name]) return BIRTHDAY_EXPRESSIONS[name];
     return EXPRESSIONS[name];
   }
-  // 空腹度で待機中の表情が変わる：100 真顔 / 70 基本 / 50 哀 / 20 怒 / 20未満 非表示
+  // 空腹度で待機中の表情が変わる：90以上 基本 / 60 真顔 / 40 哀 / 20 怒 / 20未満 非表示
   let exprActive = false;
   function hungerBand() {
     const v = hungerNow();
-    return v >= 100 ? 'natural' : v >= 70 ? 'base' : v >= 50 ? 'sad' : v >= 20 ? 'anger' : 'hidden';
+    return v >= 90 ? 'base' : v >= 60 ? 'natural' : v >= 40 ? 'sad' : v >= 20 ? 'anger' : 'hidden';
   }
   function idleFile() {
     const b = hungerBand();
