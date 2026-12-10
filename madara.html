@@ -90,7 +90,7 @@
     padding: 7% 9% 0; border-radius: 18px; overflow: hidden;
     background: #efe9f3 url('madara-room-day.webp?v=2') center 38% / cover no-repeat;
     box-shadow: 0 6px 22px rgba(0,0,0,0.35); }
-  .stage img { width: 100%; height: auto; display: block; pointer-events: none; position: relative; z-index: 1; }
+  .stage img { width: 100%; height: auto; display: block; pointer-events: none; position: relative; z-index: 1; animation: bob 3.8s ease-in-out infinite; }
   .stage.flinch img { animation: flinch 0.45s ease; }
   .stage.night { background-image: url('madara-room-night.webp?v=2'); background-color: #3b3350; }
   /* 机：画像の下端（切れている所）を隠して、机に頬杖をついているように見せる */
@@ -120,7 +120,7 @@
   .zzz[hidden] { display: none; }
   @keyframes zzz { 0%,100% { transform: translateY(0); opacity: .85; } 50% { transform: translateY(-6px); opacity: 1; } }
   .bob { animation: bob 4.2s ease-in-out infinite; transform-origin: 100px 200px; }
-  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
   .eye { transform-box: fill-box; transform-origin: center; transition: transform 0.08s; }
   .eye.blink { transform: scaleY(0.1); }
   .mouth-open { opacity: 0; }
@@ -264,6 +264,7 @@
   @media (prefers-reduced-motion: reduce) {
     .tcard-inner { transition: none; }
     .stage.flinch { animation: none; }
+    .stage img { animation: none; }
     .zzz { animation: none; }
   }
 </style>
