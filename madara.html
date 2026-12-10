@@ -94,7 +94,7 @@
   .stage.flinch img { animation: flinch 0.45s ease; }
   .stage.night { background-image: url('madara-room-night.webp?v=2'); background-color: #3b3350; }
   /* 机：画像の下端（切れている所）を隠して、机に頬杖をついているように見せる */
-  .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 10%; z-index: 2; pointer-events: none;
+  .desk { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 10%; z-index: 2; pointer-events: none;
     background: linear-gradient(180deg, #c99665 0%, #b98454 40%, #9f6e43 100%);
     box-shadow: 0 -3px 8px rgba(0,0,0,0.22); }
   .desk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #dcab79; }
