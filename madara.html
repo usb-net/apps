@@ -501,24 +501,48 @@
     fun: 'madara-tanoshii.webp?v=3', peace: 'madara-peace.webp?v=3',
     birthday: 'madara-birthday.webp?v=3'
   };
+  // 誕生日モード中の表情差分（帽子とケーキのまま喜怒哀楽を変える。無い表情は通常の表情を使う）
+  const BIRTHDAY_EXPRESSIONS = {
+    joy: 'madara-birthday-joy.webp?v=1',
+    anger: 'madara-birthday-anger.webp?v=1',
+    sad: 'madara-birthday-sad.webp?v=1',
+    fun: 'madara-birthday-fun.webp?v=1'
+  };
   const missing = new Set();
   let exprTimer = null;
   // 誕生日モード：12月中はずっと、誕生日の姿を基本にする（景の誕生日は12月8日）
   function isKeiBirthday() { return new Date().getMonth() === 11; }
   function baseFile() { return isKeiBirthday() ? EXPRESSIONS.birthday : EXPRESSIONS.neutral; }
+  function expressionFile(name) {
+    if (isKeiBirthday() && BIRTHDAY_EXPRESSIONS[name]) return BIRTHDAY_EXPRESSIONS[name];
+    return EXPRESSIONS[name];
+  }
   function setExpression(name, ms = 7000) {
-    const file = EXPRESSIONS[name];
-    if (!file || missing.has(name) || name === 'neutral') { img.src = baseFile(); return; }
-    const probe = new Image();
-    probe.onload = () => {
-      img.src = file;
+    const file = expressionFile(name);
+    if (!file || missing.has(file) || name === 'neutral') { img.src = baseFile(); return; }
+    const showFile = (f) => {
+      img.src = f;
       clearTimeout(exprTimer);
       exprTimer = setTimeout(() => { img.src = baseFile(); }, ms);
     };
-    probe.onerror = () => { missing.add(name); };
+    const probe = new Image();
+    probe.onload = () => { showFile(file); };
+    probe.onerror = () => {
+      missing.add(file);
+      // 誕生日差分が読めないときは通常の表情で代用する
+      const fallback = EXPRESSIONS[name];
+      if (fallback && fallback !== file && !missing.has(fallback)) {
+        const p2 = new Image();
+        p2.onload = () => { showFile(fallback); };
+        p2.onerror = () => { missing.add(fallback); };
+        p2.src = fallback;
+      }
+    };
     probe.src = file;
   }
   img.src = baseFile();
+  // 誕生日モードでは差分を先読みしておく（切り替え時の遅れ防止）
+  if (isKeiBirthday()) Object.values(BIRTHDAY_EXPRESSIONS).forEach(f => { const p = new Image(); p.src = f; });
   // 最初の挨拶も、景の誕生日はお祝いの言葉にする
   function defaultGreeting() {
     return isKeiBirthday()
