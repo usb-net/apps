@@ -654,6 +654,7 @@
     anger: 'madara-birthday-anger.webp?v=1',
     sad: 'madara-birthday-sad.webp?v=1',
     mogumogu: 'madara-birthday-mogumogu.webp?v=3',
+    neutral: 'madara-birthday-muhyojo.webp?v=1',
   };
   const missing = new Set();
   let exprTimer = null;
@@ -666,7 +667,7 @@
   }
   function setExpression(name, ms = 12000) {
     const file = expressionFile(name);
-    if (!file || missing.has(file) || name === 'neutral') { img.src = baseFile(); return; }
+    if (!file || missing.has(file) || (name === 'neutral' && !isKeiBirthday())) { img.src = baseFile(); return; }
     const showFile = (f) => {
       img.src = f;
       clearTimeout(exprTimer);
