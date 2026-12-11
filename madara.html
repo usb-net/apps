@@ -871,6 +871,16 @@
       show(lineH); history.push({ role: 'assistant', content: lineH }); trimHistory(); saveHistory();
       return;
     }
+    // 仕事しろモード中は話題を振らず、作業に戻るよう一言だけ返す
+    if (workMode) {
+      const poolW = workPool(WORK_TALK, WORK_TALK_LOVER);
+      let lineW = poolW[Math.floor(Math.random() * poolW.length)];
+      if (poolW.length > 1 && lineW === lastRandomTalk) lineW = poolW[(poolW.indexOf(lineW) + 1) % poolW.length];
+      lastRandomTalk = lineW;
+      statusEl.textContent = '作業を見張っている';
+      show(lineW);
+      return;
+    }
     const pool = loverPrompt
       ? [...RANDOM_TALK_LOVER, ...TALK_CARDS, ...TALK_CARDS_LOVE]
       : [...RANDOM_TALK_PUBLIC, ...TALK_CARDS];
@@ -911,6 +921,8 @@
   const WAKE_WORK_LOVER = ['……寝てない。見張っていた', 'おかえり。進んだのか', '戻ってきたのは休憩か、それとも逃避か'];
   const WORK_BREAK_LOVER = ['そろそろ休憩しなさい。根を詰めても効率は落ちる', '水を飲んで目を休めなさい。それから再開だ'];
   const WORK_END_LOVER = ['お疲れ様。……えらいぞ', '終わったのか。いい子だ。……では話を聞こう', 'お疲れ様。約束通りここからは景の時間だ'];
+  const WORK_TALK = ['仕事が終わったら聞きます。今は手を動かしてください', '雑談は後でまとめて。今は作業を', '……話題なら溜めておきます。終わってからどうぞ'];
+  const WORK_TALK_LOVER = ['終わったら聞く。今は手を動かしなさい', '雑談は後だ。仕事しなさい', '……話したいことなら溜めておく。終わってからだ'];
   function workPool(publicPool, loverPool) { return loverPrompt ? loverPool : publicPool; }
 
   // ---------- 空腹度とご飯（赤身肉） ----------
