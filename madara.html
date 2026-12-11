@@ -637,6 +637,7 @@
     if (!img.src.endsWith(f)) img.src = f;
   }
   function setExpression(name, ms = 12000) {
+    if (hungerBand() === 'hidden') { applyIdle(); return; }
     const file = expressionFile(name);
     if (!file || missing.has(file) || (name === 'neutral' && !isKeiBirthday())) { applyIdle(); return; }
     const showFile = (f) => {
@@ -863,6 +864,13 @@
   let lastRandomTalk = '';
   $('randomTalkBtn').addEventListener('click', () => {
     resetIdle();
+    if (hungerBand() === 'hidden') {
+      const poolH = loverPrompt ? HIDDEN_WHERE_LOVER : HIDDEN_WHERE_PUBLIC;
+      const lineH = poolH[Math.floor(Math.random() * poolH.length)];
+      statusEl.textContent = '画面の向こうから声だけ聞こえる';
+      show(lineH); history.push({ role: 'assistant', content: lineH }); trimHistory(); saveHistory();
+      return;
+    }
     const pool = loverPrompt
       ? [...RANDOM_TALK_LOVER, ...TALK_CARDS, ...TALK_CARDS_LOVE]
       : [...RANDOM_TALK_PUBLIC, ...TALK_CARDS];
