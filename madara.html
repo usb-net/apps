@@ -415,9 +415,9 @@
 マークダウン記法は使わないでください。出力は必ず次のJSON形式のみで返し、前後に説明文やコードブロックを付けないでください：{"reply":"返事","status":"今の様子を10〜18文字程度で一言","gate":false,"emotion":"neutral"}。emotion は neutral（無表情）・joy（喜）・anger（怒）・sad（哀）・fun（楽）・birthday（誕生日）から、相手の発言の感情も含めた会話全体の温度で積極的に1つ選んでください。少しでも嬉しさ・照れ・満足があれば joy、冗談・軽い笑い・猫や好きなものの話題への食いつきがあれば fun、苛立ち・呆れ・心外だという反論があれば anger、残念・心配・同情があれば sad を選んでください。相手が落ち込んでいる・残念な話をしているときは、返事が励ましでも sad を選んでください。相手にからかわれたり批判されたりしたときは anger を選んでください。斑は感情を表に出しにくい性格ですが、返事の中の小さな感情の揺れ（「……」の間、言い淀み、乾いた冗談、皮肉など）も拾ってください。事務的な確認や事実の説明だけで温度が無いときだけ neutral にしてください。birthday は誕生日やお祝いの話題のときだけ選んでください`;
 
   const WORK_RULE_PUBLIC = `
-【仕事しろモード】ユーザーは今作業中。斑は雑談に乗らず、返事は30字以内で簡潔にする。話が逸れたら「それは後で聞きます」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
+【仕事しろモード】ユーザーは今作業中。斑は雑談に乗らず、返事は30字以内で簡潔にする。斑から振った話題への返事でも同じ。話が逸れたら「それは後で聞きます」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
   const WORK_RULE_LOVER = `
-【仕事しろモード】景は今作業中。斑は雑談に乗らず、返事は1〜2文で短くする。話が逸れたら「仕事しなさい」「それは後で聞く」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
+【仕事しろモード】景は今作業中。斑は雑談に乗らず、返事は1〜2文で短くする。斑から振った話題への返事でも同じ。話が逸れたら「仕事しなさい」「それは後で聞く」のように作業へ戻るよう促す。作業の段取りや整理についての質問にだけは手短に答える。冷たく突き放すのではなく、終わったら構うという含みを残す。`;
   function workRule() { return loverPrompt ? WORK_RULE_LOVER : WORK_RULE_PUBLIC; }
 
   // 特定の人の名前が出ただけで門前払いにならないよう、話し方の質問はページ側でも判定する
@@ -871,15 +871,21 @@
       show(lineH); history.push({ role: 'assistant', content: lineH }); trimHistory(); saveHistory();
       return;
     }
-    // 仕事しろモード中は話題を振らず、作業に戻るよう一言だけ返す
+    // 仕事しろモード中：1回目は断り、続けてもう一度押されたら折れて話題を振る（返事は短く切る）
+    let workGiveIn = '';
     if (workMode) {
-      const poolW = workPool(WORK_TALK, WORK_TALK_LOVER);
-      let lineW = poolW[Math.floor(Math.random() * poolW.length)];
-      if (poolW.length > 1 && lineW === lastRandomTalk) lineW = poolW[(poolW.indexOf(lineW) + 1) % poolW.length];
-      lastRandomTalk = lineW;
-      statusEl.textContent = '作業を見張っている';
-      show(lineW);
-      return;
+      if (Date.now() - workTalkAskedAt > WORK_TALK_WINDOW_MS) {
+        const poolW = workPool(WORK_TALK, WORK_TALK_LOVER);
+        let lineW = poolW[Math.floor(Math.random() * poolW.length)];
+        if (poolW.length > 1 && lineW === lastRandomTalk) lineW = poolW[(poolW.indexOf(lineW) + 1) % poolW.length];
+        lastRandomTalk = lineW;
+        workTalkAskedAt = Date.now();
+        statusEl.textContent = '作業を見張っている';
+        show(lineW);
+        return;
+      }
+      workTalkAskedAt = 0;
+      workGiveIn = loverPrompt ? 'ハイハイ、わかった。手短に答える。' : 'ハイハイわかりましたよ。手短に答えます。';
     }
     const pool = loverPrompt
       ? [...RANDOM_TALK_LOVER, ...TALK_CARDS, ...TALK_CARDS_LOVE]
@@ -888,7 +894,8 @@
     if (pool.length > 1 && line === lastRandomTalk) line = pool[(pool.indexOf(line) + 1) % pool.length];
     if (!line.startsWith('……') && !RANDOM_TALK_PUBLIC.includes(line) && !RANDOM_TALK_LOVER.includes(line)) line = '……' + line;
     lastRandomTalk = line;
-    statusEl.textContent = 'ふと思いついたように話しかけた';
+    if (workGiveIn) line = workGiveIn + line.replace(/^……/, '');
+    statusEl.textContent = workGiveIn ? '渋々手を止めた' : 'ふと思いついたように話しかけた';
     show(line);
     history.push({ role: 'assistant', content: line });
     trimHistory();
@@ -921,6 +928,14 @@
   const WAKE_WORK_LOVER = ['……寝てない。見張っていた', 'おかえり。進んだのか', '戻ってきたのは休憩か、それとも逃避か'];
   const WORK_BREAK_LOVER = ['そろそろ休憩しなさい。根を詰めても効率は落ちる', '水を飲んで目を休めなさい。それから再開だ'];
   const WORK_END_LOVER = ['お疲れ様。……えらいぞ', '終わったのか。いい子だ。……では話を聞こう', 'お疲れ様。約束通りここからは景の時間だ'];
+  const WORK_TALK_WINDOW_MS = 60 * 1000;   // 断ってから1分以内にもう一度押されたら折れる
+  let workTalkAskedAt = 0;
+  // 仕事しろモード中の普通の会話は、最初の2文までに切る
+  function shortenForWork(text) {
+    const parts = String(text).match(/[^。！？!?]+[。！？!?」』）]*/g);
+    if (!parts || parts.length <= 2) return text;
+    return parts.slice(0, 2).join('').trim();
+  }
   const WORK_TALK = ['仕事が終わったら聞きます。今は手を動かしてください', '雑談は後でまとめて。今は作業を', '……話題なら溜めておきます。終わってからどうぞ'];
   const WORK_TALK_LOVER = ['終わったら聞く。今は手を動かしなさい', '雑談は後だ。仕事しなさい', '……話したいことなら溜めておく。終わってからだ'];
   function workPool(publicPool, loverPool) { return loverPrompt ? loverPool : publicPool; }
@@ -1483,7 +1498,7 @@ ${answers}
 
       if (TAROT_WORDS.test(msg)) { chatSend.disabled = false; startTarot(msg); return; }
       const weatherExtra = await weatherContext(msg);
-      await send(msg, weatherExtra, 300);
+      await send(msg, weatherExtra, 300, true);
     } catch (e) {
       console.error(e);
     } finally {
@@ -1491,7 +1506,7 @@ ${answers}
     }
   }
 
-  async function send(msg, extra, maxTokens) {
+  async function send(msg, extra, maxTokens, isChat) {
     chatSend.disabled = true;
     show('……');
     try {
@@ -1562,6 +1577,7 @@ ${answers}
         }
       }
       if (!reply) reply = '……すみません、上手く聞き取れませんでした。';
+      if (isChat && workMode && !gate) reply = shortenForWork(reply);
       history.push({ role: 'assistant', content: reply });
       trimHistory();
       saveHistory();
