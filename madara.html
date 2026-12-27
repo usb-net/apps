@@ -1539,10 +1539,10 @@ ${answers}
             : { action: 'flower_chat', model: MODEL, max_tokens: maxTokens, system: buildSystem() + extraText, messages: apiMessages() })
         }).finally(() => clearTimeout(timer));
         if (!res.ok) {
-          const detail = (await res.text().catch(() => '')).slice(0, 120);
+          const detail = (await res.text().catch(() => '')).slice(0, 600);   // 前払い残高切れの文言は後ろの方に出るので長めに読む
           console.error('Worker error', res.status, detail);
           // Worker が回数上限（daily_limit）を返した時、または Gemini の課金上限に達した時は「混雑」と区別する
-          if (/daily_limit|quota_exhausted|billing|spend(ing)? (cap|limit)/i.test(detail)) throw new Error('LIMIT ' + res.status);
+          if (res.status === 402 || /daily_limit|quota_exhausted|credits are depleted|monthly spending cap|spend(ing)? (cap|limit)/i.test(detail)) throw new Error('LIMIT ' + res.status);
           throw new Error('HTTP ' + res.status);
         }
         const data = await res.json();

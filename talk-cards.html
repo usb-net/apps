@@ -844,7 +844,11 @@ ${qaText}
       // 失敗時はシェアボタンを付けない（失敗文を保存できてしまうため）。回答は残して再試行できるようにする
       const staleBtn = document.querySelector(".btn-share");
       if (staleBtn) staleBtn.remove();
-      bodyEl.textContent = res.status === 429
+      const errText = JSON.stringify(data || "");
+      const limitHit = res.status === 402 || /daily_limit|quota_exhausted|credits are depleted|spend(ing)? (cap|limit)/i.test(errText);
+      bodyEl.textContent = limitHit
+        ? "いまは利用できる上限に達しています。日を改めてお試しください。"
+        : res.status === 429
         ? "混み合っているようです。少し時間をおいて、もう一度お試しください。"
         : "分析結果を取得できませんでした。もう一度お試しください。";
       if (retryBtn) retryBtn.style.display = "";
