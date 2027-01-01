@@ -309,36 +309,67 @@ function updateHud(){
 
 /* ====== Firebase同期 ====== */
 let roomRef,me,opp;
+// 席（players/p1・p2）は {n:入室ごとの番号, t:最後に生存を知らせた時刻}。
+// ページを閉じる・切断すると席が空き、知らせが90秒途絶えた席も空きとみなすので、同じ番号を何度でも使える
+const SEAT_TTL=90000,BEAT_MS=20000;
+let clockOff=0,myNonce=null,startedWith=null,startTimer=null;
+db.ref('.info/serverTimeOffset').on('value',s=>{clockOff=s.val()||0;});
+const now=()=>Date.now()+clockOff;
+const seatLive=e=>!!e&&typeof e==='object'&&now()-e.t<SEAT_TTL;
 function join(){
   const code=document.getElementById('roomInput').value.trim();
   if(!/^\d{4}$/.test(code)){msg("4桁の数字を入れてください");return;}
+  const btn=document.getElementById('joinBtn');
+  btn.disabled=true;msg("接続中…");
   roomRef=db.ref('games/bb/'+code);
-  roomRef.child('players').transaction(p=>{
-    p=p||{};
-    if(!p.p1){p.p1=true;me='p1';opp='p2';}
-    else if(!p.p2){p.p2=true;me='p2';opp='p1';}
-    else return; // 満室→abort
-    return p;
+  myNonce=Math.random().toString(36).slice(2,10);
+  roomRef.transaction(r=>{
+    const pl=(r&&r.players)||{};
+    const l1=seatLive(pl.p1),l2=seatLive(pl.p2);
+    if(l1&&l2)return; // 満室→abort
+    me=l1?'p2':'p1';opp=l1?'p1':'p2';
+    // 前の対戦の記録は残さず、今いる人の席だけ引き継ぐ
+    const players={[me]:{n:myNonce,t:now()}};
+    if(l1||l2)players[opp]=pl[opp];
+    return {players};
   },(err,committed)=>{
-    if(err||!committed){msg("満室です。別の番号でどうぞ");return;}
+    if(err||!committed){
+      btn.disabled=false;
+      msg(err?"接続できませんでした。時間をおいてもう一度どうぞ":"満室です。別の番号でどうぞ");
+      return;
+    }
     msg(me==='p1'?"P1として入室。相手を待っています…":"P2として入室。まもなく開始…");
+    keepSeat();
     setupListeners();
     roomRef.child('players').on('value',s=>{
-      const p=s.val()||{};
-      if(p.p1&&p.p2&&me==='p1'){
-        roomRef.child('startAt').set(Date.now()+3000);
+      const p=s.val()||{},o=p[opp];
+      // 相手が新しく入った時だけ開始する（生存の知らせや一時的な切断では始め直さない）
+      if(me==='p1'&&p.p1&&o&&seatLive(o)&&o.n!==startedWith){
+        startedWith=o.n;
+        roomRef.update({rematch:null,state:null,attack:null,startAt:now()+3000});
       }
     });
+  },false);
+}
+// 席を保つ：切れたら空け、つながり直したら戻す
+function keepSeat(){
+  const seat=roomRef.child('players/'+me);
+  const beat=()=>seat.transaction(c=>(!c||c.n===myNonce||!seatLive(c))?{n:myNonce,t:now()}:undefined,()=>{},false);
+  db.ref('.info/connected').on('value',s=>{
+    if(!s.val())return;
+    seat.onDisconnect().remove();
+    beat();
   });
-  roomRef.onDisconnect().update({}); // 接続維持のみ
+  setInterval(beat,BEAT_MS);
 }
 function setupListeners(){
   roomRef.child('startAt').on('value',s=>{
     const t=s.val();
-    if(!t)return;
-    const wait=Math.max(0,t-Date.now());
+    if(!t||t<now()-10000)return; // 前の対戦の開始時刻は無視
+    const wait=Math.max(0,t-now());
     msg("開始まで "+Math.ceil(wait/1000)+" 秒…");
-    setTimeout(startGame,wait);
+    clearTimeout(startTimer);
+    startTimer=setTimeout(startGame,wait);
   });
   roomRef.child('state/'+opp).on('value',s=>{
     const v=s.val();
@@ -353,7 +384,7 @@ function setupListeners(){
   roomRef.child('rematch').on('value',s=>{
     const r=s.val()||{};
     if(r.p1&&r.p2&&me==='p1'){
-      roomRef.update({rematch:null,state:null,attack:null,startAt:Date.now()+3000});
+      roomRef.update({rematch:null,state:null,attack:null,startAt:now()+3000});
     }
   });
 }
