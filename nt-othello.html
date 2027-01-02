@@ -63,13 +63,13 @@ th{color:#e5d9bf}.winner{color:#e2c384}.notice{color:#b2e3da}
 <section id="lobby">
 <div class="sections"><div class="panel"><h2>新しい対戦</h2><button class="primary" id="free-create">みんなでオセロを始める</button><p class="muted">7人で1つの盤面を共有。暇な人が1手ずつ打っていきます。</p><div class="formline"><select id="black" aria-label="黒・先手"></select><select id="white" aria-label="白・後手"></select></div><button id="duel-create">2人対戦を始める</button></div>
 <div class="panel"><h2>個人戦リーグ</h2><p class="muted">参加者全員と1対1で対戦します。7人なら全21試合。</p><div id="tournament-members" class="tournament-choice"></div><p><button id="tournament-create">大会を作成</button></p><div id="tournaments" class="list"></div></div>
-<div class="panel"><h2>対戦中</h2><div id="active" class="list"></div></div>
+<div class="panel"><h2>対戦中</h2><div id="active" class="list"></div><p class="muted">7日間着手がない対戦は「停滞」と表示され、対戦を開くと参加者が終了できます。</p></div>
 <div class="panel"><h2>対戦履歴</h2><div id="finished" class="list"></div><p class="keep">対戦・棋譜・履歴・戦績・大会は共有保存で、端末を変えても消えません。キャラクターの選択と、参加リンク・主催者リンクの記録はこの端末だけです。別の端末では、もらったリンクを開き直してください。</p></div>
 </div><section class="panel" style="margin-top:12px"><h2>メンバー別戦績</h2><div id="stats" class="table-wrap"></div><p class="muted">共有戦績はFirebaseに保存された棋譜から集計します。不戦勝は勝敗・勝点のみ、打ち切りは勝敗に含めません。着手・反転数には終了したみんなでオセロも含みます。</p></section>
 </section>
 <section id="tournament" class="panel" hidden><div class="row spread"><h2 id="tournament-title"></h2><button id="tournament-back">一覧に戻る</button></div><div id="standings" class="table-wrap"></div><div id="fixtures" class="list"></div><div class="row" style="margin-top:10px"><button id="tournament-share">観戦リンクをコピー</button><button id="tournament-invite" hidden>参加リンクをコピー</button><button id="tournament-host" hidden>主催者リンクを保存</button></div><p id="tournament-keep" class="keep" hidden>主催者の権限はこの端末にだけ記録されています。端末を変えたりブラウザーのデータを消したりすると失われるため、「主催者リンクを保存」でコピーして手元に残してください。</p><p id="tournament-info" class="muted"></p></section>
 <section id="game" hidden><div class="row spread" style="margin-bottom:10px"><button id="back">対戦一覧</button><span id="match-title" class="muted"></span><button id="share">観戦リンクをコピー</button><button id="invite" hidden>参加リンクをコピー</button></div><div class="game-grid"><div class="panel">
-<div class="scoreboard"><div class="score"><span class="color-stone black"></span><div><div id="black-name" class="muted">黒</div><strong id="black-score">2</strong></div></div><div id="turn" class="turn"></div><div class="score"><div><div id="white-name" class="muted">白</div><strong id="white-score">2</strong></div><span class="color-stone white"></span></div></div><div id="board" class="board" aria-label="8×8オセロ盤"></div><div class="row spread game-actions"><label><input type="checkbox" id="icons" checked> 石のアイコンを表示</label><button id="live" hidden>最新の盤面</button></div><div id="replay" class="replay-row" hidden><button id="prev" aria-label="前の手">◀</button><input id="step" type="range" min="0" value="0" aria-label="棋譜の手数"><span id="step-text"></span><button id="next" aria-label="次の手">▶</button></div><p id="game-status" role="status"></p><div class="row" style="margin-bottom:10px"><button id="join" class="primary" hidden>この対戦に参加する</button><button id="leave" hidden>参加をやめる</button></div><div id="result-actions" class="row" hidden><button class="primary" id="result-share">BAND用結果をコピー</button><button id="rematch">先後交代で再戦</button></div></div>
+<div class="scoreboard"><div class="score"><span class="color-stone black"></span><div><div id="black-name" class="muted">黒</div><strong id="black-score">2</strong></div></div><div id="turn" class="turn"></div><div class="score"><div><div id="white-name" class="muted">白</div><strong id="white-score">2</strong></div><span class="color-stone white"></span></div></div><div id="board" class="board" aria-label="8×8オセロ盤"></div><div class="row spread game-actions"><label><input type="checkbox" id="icons" checked> 石のアイコンを表示</label><button id="live" hidden>最新の盤面</button></div><div id="replay" class="replay-row" hidden><button id="prev" aria-label="前の手">◀</button><input id="step" type="range" min="0" value="0" aria-label="棋譜の手数"><span id="step-text"></span><button id="next" aria-label="次の手">▶</button></div><p id="game-status" role="status"></p><div class="row" style="margin-bottom:10px"><button id="join" class="primary" hidden>この対戦に参加する</button><button id="leave" hidden>参加をやめる</button></div><div id="stall" class="keep" hidden><p id="stall-text"></p><button id="stall-close" hidden></button></div><div id="result-actions" class="row" hidden><button class="primary" id="result-share">BAND用結果をコピー</button><button id="rematch">先後交代で再戦</button></div></div>
 <div><div class="panel"><h2>キャラクター別の保有石</h2><div id="ownership" class="stone-grid"></div><p class="muted">石を置いた人・最後に裏返した人のアイコンが表示されます。初期の4石は無所属です。</p></div><div class="panel"><h2>着手履歴</h2><div id="moves" class="history"></div></div></div></div></section>
 <footer>盤面・棋譜・対戦履歴・戦績・大会はFirebaseに共有保存され、端末を変えても同じURLから閲覧できます。キャラクター選択・参加リンク・前回の対戦へのショートカットは端末内に保存されます。参加リンクは誤操作防止用で、本人認証・サーバー側のアクセス制限ではありません。</footer></main><div id="toast" aria-hidden="true" hidden></div><dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><textarea id="ask-copy" readonly hidden aria-label="コピーする内容"></textarea><div class="row"><button id="ask-no" type="button">やめる</button><button id="ask-yes" type="button" class="primary">はい</button></div></dialog><script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -119,16 +119,19 @@ function replay(m,step){
 }
 function result(m){const [b,w]=counts(m.board);return {b,w,winner:m.resolution==='void'?null:m.resolution==='forfeit'?m.awardedTo:b===w?0:b>w?BLACK:WHITE};}
 function conclude(m,kind,color,revision,now){
- if(!m||m.status!=='playing'||!m.tournament||m.revision!==revision||!['void','forfeit'].includes(kind)||kind==='forfeit'&&![BLACK,WHITE].includes(color))return;
+ if(!m||m.status!=='playing'||m.revision!==revision||!['void','forfeit'].includes(kind)||kind==='forfeit'&&(m.mode!=='duel'||![BLACK,WHITE].includes(color)))return;
  return {...m,status:'finished',resolution:kind,...(kind==='forfeit'?{awardedTo:color}:{}),updatedAt:now};
 }
-// 総当たり戦の停滞：最後の着手（未着手なら作成）から7日。大会の参加者なら誰でも確定できる。
-// 1手以上進んだ試合は手番側の不戦敗、未着手の試合は勝敗なしの打ち切り。
+// 停滞：最後の着手（未着手なら作成）から7日。大会・2人対戦・みんなでオセロで共通。
+// 1対1で1手以上進んでいれば手番側の不戦敗。未着手、または手番が個人に属さない
+// みんなでオセロは、勝敗なしの打ち切りにする。
 const STALL_MS=7*86400000;
-const isStalled=(m,now)=>!!m&&m.status==='playing'&&!!m.tournament&&now-m.updatedAt>=STALL_MS;
+const isStalled=(m,now)=>!!m&&m.status==='playing'&&now-m.updatedAt>=STALL_MS;
+const stallWinner=m=>m.mode==='duel'&&m.revision?3-m.turn:0;
 function settleStalled(m,revision,now){
  if(!isStalled(m,now))return;
- return m.revision===0?conclude(m,'void',0,revision,now):conclude(m,'forfeit',3-m.turn,revision,now);
+ const winner=stallWinner(m);
+ return winner?conclude(m,'forfeit',winner,revision,now):conclude(m,'void',0,revision,now);
 }
 const resultText=m=>m.resolution==='void'?'打ち切り（勝敗なし）':m.resolution==='forfeit'?memberName(m.awardedTo===BLACK?m.black:m.white)+'の不戦勝':counts(m.board).join(' − ');
 function summary(m){
@@ -236,6 +239,8 @@ function getCredential(scope,kind){const k=accessKey(scope,kind);if(credentials.
 function policy(data,id,m){const scope=m?.tournament||id;const source=m?.tournament?data.tournaments?.[scope]:m;return {scope,joinHash:source?.joinHash};}
 function validInvite(data,id,m){const p=policy(data,id,m);return !p.joinHash||getCredential(p.scope,'join')?.hash===p.joinHash;}
 function mayJoin(m){return !!m&&validMember(member)&&(m.mode==='free'||member===m.black||member===m.white)&&validInvite(hub,selected,m);}
+// 停滞を確定できる人：参加リンクを持ち、その対戦（大会なら大会全体）のメンバーを選んでいる人。
+function canSettle(id,m){return !!m&&validMember(member)&&validInvite(hub,id,m)&&(m.tournament?!!tour(m.tournament)?.players.includes(member):m.mode==='free'||member===m.black||member===m.white);}
 function participant(m){return mayJoin(m)&&joined.get(selected)===member;}
 function canHost(t,id){return !!t?.hostHash&&getCredential(id,'host')?.hash===t.hostHash;}
 function inviteUrl(type,id,key,kind='join'){const u=new URL(urlFor(type,id));u.hash=new URLSearchParams({[kind]:key}).toString();return u.href;}
@@ -318,7 +323,7 @@ $('tournament-create').onclick=async()=>{
  if(await transact(data=>data.tournaments?.[tid]?undefined:{...data,matches:{...data.matches,...newMatches},tournaments:{...data.tournaments,[tid]:t}})){saveCredential(tid,'join',c);saveCredential(tid,'host',h);setView('tournament',tid);notify('大会を作成しました。参加リンクはメンバーへ、主催者リンクはご自身で保管してください。');}
 };
 function matchRow(id,m,extra=''){
- const b=element('button',undefined,'match-row');b.append(element('span',extra+label(m)),element('span',m.status==='finished'?resultText(m):m.revision+'手｜'+(m.turn===BLACK?'黒':'白')+'の番','muted'));b.onclick=()=>setView('match',id);return b;
+ const b=element('button',undefined,'match-row');b.append(element('span',extra+(!m.tournament&&isStalled(m,serverNow())?'停滞・':'')+label(m)),element('span',m.status==='finished'?resultText(m):m.revision+'手｜'+(m.turn===BLACK?'黒':'白')+'の番','muted'));b.onclick=()=>setView('match',id);return b;
 }
 function statTable(stats,ranked=false){
  const table=element('table'),head=element('tr');for(const h of [...(ranked?['順位']:[]),'メンバー','試合','勝','分','敗','勝点','得失石','着手','反転'])head.append(element('th',h));const thead=element('thead');thead.append(head);table.append(thead);const tbody=element('tbody');
@@ -356,8 +361,8 @@ function renderTournament(){
    for(const [v,txt] of [['','結果処理を選択'],['void','打ち切り（勝敗なし）'],['1',memberName(m.black)+' 不戦勝'],['2',memberName(m.white)+' 不戦勝']]){const o=element('option',txt);o.value=v;select.append(o);}
    select.value=fixtureChoice.get(id)||'';select.onchange=()=>fixtureChoice.set(id,select.value);
    const btn=element('button','確定');btn.disabled=!canWrite();btn.onclick=()=>{if(select.value)void closeFixture(selected,id,m,select.value);};actions.append(select,btn);row.append(actions);
-  }else if(stalled&&t.players.includes(member)&&validInvite(hub,id,m)){
-   const btn=element('button',m.revision?'停滞を確定（'+memberName(m.turn===BLACK?m.white:m.black)+'の不戦勝）':'停滞を確定（打ち切り）');btn.disabled=!canWrite();btn.onclick=()=>void closeStalled(id,m);row.append(btn);
+  }else if(stalled&&canSettle(id,m)){
+   const btn=element('button','停滞を確定（'+stallOutcome(m)+'）');btn.disabled=!canWrite();btn.onclick=()=>void closeStalled(id,m);row.append(btn);
   }$('fixtures').append(row);
  }
 }
@@ -367,10 +372,19 @@ async function closeFixture(tid,id,m,value){
  const now=serverNow();
  if(await transact(current=>conclude(current,value==='void'?'void':'forfeit',Number(value),m.revision,now),matchRef(id)))fixtureChoice.delete(id);
 }
+const stallOutcome=m=>{const w=stallWinner(m);return w?memberName(w===BLACK?m.black:m.white)+'の不戦勝':'打ち切り';};
 async function closeStalled(id,m){
- const outcome=m.revision?memberName(m.turn===BLACK?m.white:m.black)+'の不戦勝（手番の'+memberName(m.turn===BLACK?m.black:m.white)+'が7日間着手なし）':'打ち切り（7日間どちらも着手なし・勝敗なし）';
- if(!await ask(label(m)+' を '+outcome+' として終了しますか？\n盤面と棋譜は残ります。確定後は取り消せません。',{yes:'確定する'}))return;
- const now=serverNow();await transact(current=>settleStalled(current,m.revision,now),matchRef(id));
+ const w=stallWinner(m),last=history(m).at(-1),revision=m.revision;
+ if(!isStalled(m,serverNow())||!canSettle(id,m))return;
+ const why=w?'手番の'+memberName(m.turn===BLACK?m.black:m.white)+'さんの着手がないため、'+stallOutcome(m)+'になります。':m.revision?'手番が特定の人に決まっていないため、勝敗なしの打ち切りになります。':'1手も打たれていないため、勝敗なしの打ち切りになります。';
+ const when=last?'最後の着手は '+day(last.at)+'（'+memberName(last.member)+'さん、'+m.revision+'手目）':day(m.createdAt)+' に作成、着手なし';
+ // 確認中に誰かが打ったら、着手の確認と同じ仕組みで自動的に閉じる。
+ pendingMove={id,index:-1,revision};
+ const ok=await ask(label(m)+' を終了しますか？\n'+when+'。\n'+why+'\n\n続ける場合は「やめる」を押して、次の手を打ってください。終了すると再開できません。盤面と棋譜は残ります。',{yes:'終了を確定'});
+ pendingMove=null;
+ if(!ok||match(id)?.revision!==revision)return;
+ // 書き込みの時点でも、手数が変わっていないことと7日経過を確かめる。
+ const now=serverNow();if(await transact(current=>settleStalled(current,revision,now),matchRef(id)))notify('対戦を終了しました。');
 }
 async function play(index,m){
  const id=selected,who=member,revision=m.revision;
@@ -391,12 +405,18 @@ async function play(index,m){
 function renderGame(){
  if(view!=='match')return;
  const m=match(selected);$('board').replaceChildren();$('moves').replaceChildren();$('ownership').replaceChildren();
- if(!m){$('invite').hidden=true;$('join').hidden=true;$('leave').hidden=true;$('game-status').textContent=ready?'対戦が見つかりません':'読み込み中…';$('result-actions').hidden=true;$('replay').hidden=true;$('turn').textContent='';return;}
+ if(!m){$('invite').hidden=true;$('join').hidden=true;$('leave').hidden=true;$('stall').hidden=true;$('game-status').textContent=ready?'対戦が見つかりません':'読み込み中…';$('result-actions').hidden=true;$('replay').hidden=true;$('turn').textContent='';return;}
  const hist=history(m);if(step!==null)step=Math.min(step,hist.length);
  const state=step===null?m:replay(m,step),[b,w]=counts(state.board),isLive=step===null,allowed=isLive&&participant(m)&&canPlay(m,member)&&canWrite(),hints=new Set(allowed?legal(m.board,m.turn):[]);
  const access=policy(hub,selected,m);
  $('invite').hidden=!access.joinHash||getCredential(access.scope,'join')?.hash!==access.joinHash;
  $('join').hidden=m.status!=='playing'||!mayJoin(m)||participant(m);$('leave').hidden=!participant(m);
+ const stalled=isLive&&isStalled(m,serverNow()),settle=stalled&&canSettle(selected,m);
+ $('stall').hidden=!stalled;$('stall-close').hidden=!settle;$('stall-close').disabled=!canWrite();
+ if(stalled){
+  $('stall-text').textContent='停滞中：'+(hist.length?'最後の着手':'作成')+'（'+day(m.updatedAt)+'）から7日以上、着手がありません。次の手を打てばそのまま続けられます。'+(settle?'':'終了できるのは、参加リンクを開いて'+(m.tournament?'大会のメンバー':m.mode==='free'?'キャラクター':'対戦者のキャラクター')+'を選んだ人です。');
+  $('stall-close').textContent='対戦を終了する（'+stallOutcome(m)+'）';
+ }
  $('match-title').textContent=label(m);$('black-name').textContent=m.mode==='duel'?memberName(m.black)+'・黒':'黒';$('white-name').textContent=m.mode==='duel'?memberName(m.white)+'・白':'白';
  $('black-score').textContent=b;$('white-score').textContent=w;
  $('turn').textContent=!isLive?'棋譜再生':m.status==='finished'?'対戦終了':(m.turn===BLACK?'黒':'白')+'の手番';
@@ -422,6 +442,7 @@ $('back').onclick=()=>{const m=match(selected);if(m?.tournament)setView('tournam
 $('tournament-back').onclick=()=>setView('lobby');
 $('share').onclick=()=>copy(urlFor('match',selected));$('tournament-share').onclick=()=>copy(urlFor('tournament',selected));
 $('join').onclick=()=>{const m=match(selected);if(m?.status==='playing'&&mayJoin(m)){joined.set(selected,member);renderGame();}};
+$('stall-close').onclick=()=>{const m=match(selected);if(m)void closeStalled(selected,m);};
 $('leave').onclick=()=>{joined.delete(selected);renderGame();};
 $('invite').onclick=()=>{const m=match(selected);if(!m)return;const p=policy(hub,selected,m),c=getCredential(p.scope,'join');if(c&&c.hash===p.joinHash)copy(inviteUrl('match',selected,c.key));};
 $('tournament-invite').onclick=()=>{const t=tour(selected),c=getCredential(selected,'join');if(c&&c.hash===t?.joinHash)copy(inviteUrl('tournament',selected,c.key));};
