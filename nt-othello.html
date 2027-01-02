@@ -7,8 +7,9 @@
 body{background:radial-gradient(ellipse at 12% 0%,#29304e 0%,transparent 42%),radial-gradient(ellipse at 95% 15%,#173a37 0%,transparent 37%),linear-gradient(155deg,#111522,#141c26 58%,#101720);background-attachment:fixed}
 main{padding-top:26px}header{padding:12px 2px 19px;border-bottom:1px solid #75889438;margin-bottom:21px;gap:12px}
 h1{display:flex;align-items:center;gap:13px;color:#f4ead5;font-size:1.85rem;font-weight:760;letter-spacing:.06em}
-h1:before{content:"";width:40px;height:40px;flex:none;border-radius:50%;background:linear-gradient(135deg,#f6e8cb 0 49%,#19212c 50%);border:2px solid #e4c98f;box-shadow:0 0 20px #bdc6ad45,inset 0 0 6px #0009;transform:rotate(-12deg)}
-header a{font-size:.82rem;border:1px solid #637582;border-radius:999px;padding:8px 12px;color:#d5e5e5;text-decoration:none}
+h1 a:before{content:"";width:40px;height:40px;flex:none;border-radius:50%;background:linear-gradient(135deg,#f6e8cb 0 49%,#19212c 50%);border:2px solid #e4c98f;box-shadow:0 0 20px #bdc6ad45,inset 0 0 6px #0009;transform:rotate(-12deg)}
+h1 a{display:flex;align-items:center;gap:inherit;color:inherit;text-decoration:none}h1 a:hover{text-decoration:none;filter:brightness(1.1)}
+header .legacy-link{font-size:.82rem;border:1px solid #637582;border-radius:999px;padding:8px 12px;color:#d5e5e5;text-decoration:none}
 .panel{background:linear-gradient(145deg,#252d3b,#18202d 75%);border:1px solid #66778945;border-radius:16px;padding:18px;box-shadow:0 8px 28px #080b1250;position:relative}
 h2{font-size:1.05rem;letter-spacing:.04em;color:#f5e7cb;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 h2:before{content:"";width:4px;height:16px;background:linear-gradient(#8cddc4,#d3b976);border-radius:3px;flex:none}
@@ -35,23 +36,31 @@ button.primary:hover{filter:brightness(1.08)}
 .cell{background:#27634b}.cell:nth-child(2n){background:#2a694f}.cell.legal:not(:disabled):hover{background:#3b8c68}
 .disc img{border:1px solid #b9cfbf70}.stone-grid{gap:9px}.stone-stat{background:#293647;border:1px solid #687d9044;padding:5px;border-radius:8px;justify-content:center}
 th{color:#e5d9bf}.winner{color:#e2c384}.notice{color:#b2e3da}
-@media(max-width:670px){main{padding:14px 10px}header{padding:8px 1px 12px;margin-bottom:14px}h1{font-size:1.4rem;gap:8px}h1:before{width:30px;height:30px}header a{font-size:.72rem;padding:6px 9px}.panel{padding:13px;border-radius:13px}.member-picker{gap:7px}.member{padding:7px 3px}.member .avatar,.observer{width:51px;height:51px}.observer{font-size:1.65rem}.sections{gap:10px}.board{border-width:3px;gap:1px}.scoreboard{padding:8px}.stone-stat{padding:3px}}
+@media(max-width:670px){main{padding:14px 10px}header{padding:8px 1px 12px;margin-bottom:14px}h1{font-size:1.4rem;gap:8px}h1 a:before{width:30px;height:30px}header .legacy-link{font-size:.72rem;padding:6px 9px}.panel{padding:13px;border-radius:13px}.member-picker{gap:7px}.member{padding:7px 3px}.member .avatar,.observer{width:51px;height:51px}.observer{font-size:1.65rem}.sections{gap:10px}.board{border-width:3px;gap:1px}.scoreboard{padding:8px}.stone-stat{padding:3px}}
 @media(prefers-reduced-motion:reduce){.member{transition:none}.member:hover{transform:none}}
+
+/* Fixed sides are shown only in duels; free play has no individual side. */
+.member[data-side="black"]{background:linear-gradient(145deg,#262a31,#0e1015);color:#f7f3e9;border-color:#84858a}
+.member[data-side="white"]{background:linear-gradient(145deg,#fffdf8,#d6d4cc);color:#24252a;border-color:#f5f0df}
+.member[data-side][aria-pressed="true"]{border-color:#e5c98a;box-shadow:0 0 0 2px #e5c98a}
+.member[data-side="black"] .avatar{background:#41444a;border-color:#898b91}
+.member[data-side="white"] .avatar{background:#d6d4cc;border-color:#9c9e9e}
+.member .side-label{font-size:.68rem;line-height:1.1;font-weight:700;letter-spacing:.06em}
 </style></head><body><main>
-<header><h1>NT オセロ</h1><a href="othello.html">従来の2人対戦</a></header>
-<section class="panel"><div class="row spread"><h2>キャラクター</h2><span id="connection" class="muted" role="status">接続中…</span></div><div id="members" class="member-picker"></div><p class="muted">観戦を選ぶと着手せずに盤面を見られます。</p><div id="notice" class="notice" role="status" aria-live="polite"></div></section>
+<header><h1><a id="home" href="nt-othello.html" aria-label="NT オセロ・TOPに戻る">NT オセロ</a></h1><a class="legacy-link" href="othello.html">従来の2人対戦</a></header>
+<section class="panel"><div class="row spread"><h2>キャラクター</h2><span id="connection" class="muted" role="status">接続中…</span></div><div id="members" class="member-picker"></div><p class="muted">観戦は誰でも可能です。新しい対戦への着手には参加リンクとキャラクターの選択が必要です。</p><div id="notice" class="notice" role="status" aria-live="polite"></div></section>
 <section id="lobby">
-<div class="sections"><div class="panel"><h2>新しい対戦</h2><button class="primary" id="free-create">自由参加対戦を始める</button><p class="muted">キャラクターを選ぶと、誰でも今の手番の色で石を置けます。</p><div class="formline"><select id="black" aria-label="黒・先手"></select><select id="white" aria-label="白・後手"></select></div><button id="duel-create">2人対戦を始める</button></div>
-<div class="panel"><h2>総当たり戦</h2><p class="muted">参加するメンバーを選択（2〜7人）</p><div id="tournament-members" class="tournament-choice"></div><p><button id="tournament-create">大会を作成</button></p><div id="tournaments" class="list"></div></div>
+<div class="sections"><div class="panel"><h2>新しい対戦</h2><button class="primary" id="free-create">みんなでオセロを始める</button><p class="muted">7人で1つの盤面を共有。暇な人が1手ずつ打っていきます。</p><div class="formline"><select id="black" aria-label="黒・先手"></select><select id="white" aria-label="白・後手"></select></div><button id="duel-create">2人対戦を始める</button></div>
+<div class="panel"><h2>個人戦リーグ</h2><p class="muted">参加者全員と1対1で対戦します。7人なら全21試合。</p><div id="tournament-members" class="tournament-choice"></div><p><button id="tournament-create">大会を作成</button></p><div id="tournaments" class="list"></div></div>
 <div class="panel"><h2>対戦中</h2><div id="active" class="list"></div></div>
 <div class="panel"><h2>対戦履歴</h2><div id="finished" class="list"></div></div>
-</div><section class="panel" style="margin-top:12px"><h2>メンバー別戦績</h2><div id="stats" class="table-wrap"></div><p class="muted">終了済みの2人対戦の勝敗・得失石数を集計。着手・反転数には自由参加も含みます。</p></section>
+</div><section class="panel" style="margin-top:12px"><h2>メンバー別戦績</h2><div id="stats" class="table-wrap"></div><p class="muted">共有戦績はFirebaseに保存された棋譜から集計します。不戦勝は勝敗・勝点のみ、打ち切りは勝敗に含めません。着手・反転数には終了したみんなでオセロも含みます。</p></section>
 </section>
-<section id="tournament" class="panel" hidden><div class="row spread"><h2 id="tournament-title"></h2><button id="tournament-back">一覧に戻る</button></div><div id="standings" class="table-wrap"></div><div id="fixtures" class="list"></div><button id="tournament-share" style="margin-top:10px">大会URLをコピー</button></section>
-<section id="game" hidden><div class="row spread" style="margin-bottom:10px"><button id="back">対戦一覧</button><span id="match-title" class="muted"></span><button id="share">対戦URLをコピー</button></div><div class="game-grid"><div class="panel">
-<div class="scoreboard"><div class="score"><span class="color-stone black"></span><div><div id="black-name" class="muted">黒</div><strong id="black-score">2</strong></div></div><div id="turn" class="turn"></div><div class="score"><div><div id="white-name" class="muted">白</div><strong id="white-score">2</strong></div><span class="color-stone white"></span></div></div><div id="board" class="board" aria-label="8×8オセロ盤"></div><div class="row spread game-actions"><label><input type="checkbox" id="icons" checked> 石のアイコンを表示</label><button id="live" hidden>最新の盤面</button></div><div id="replay" class="replay-row" hidden><button id="prev" aria-label="前の手">◀</button><input id="step" type="range" min="0" value="0" aria-label="棋譜の手数"><span id="step-text"></span><button id="next" aria-label="次の手">▶</button></div><p id="game-status" role="status"></p><div id="result-actions" class="row" hidden><button class="primary" id="result-share">BAND用結果をコピー</button><button id="rematch">先後交代で再戦</button></div></div>
+<section id="tournament" class="panel" hidden><div class="row spread"><h2 id="tournament-title"></h2><button id="tournament-back">一覧に戻る</button></div><div id="standings" class="table-wrap"></div><div id="fixtures" class="list"></div><div class="row" style="margin-top:10px"><button id="tournament-share">観戦リンクをコピー</button><button id="tournament-invite" hidden>参加リンクをコピー</button><button id="tournament-host" hidden>主催者リンクを保存</button></div><p id="tournament-info" class="muted"></p></section>
+<section id="game" hidden><div class="row spread" style="margin-bottom:10px"><button id="back">対戦一覧</button><span id="match-title" class="muted"></span><button id="share">観戦リンクをコピー</button><button id="invite" hidden>参加リンクをコピー</button></div><div class="game-grid"><div class="panel">
+<div class="scoreboard"><div class="score"><span class="color-stone black"></span><div><div id="black-name" class="muted">黒</div><strong id="black-score">2</strong></div></div><div id="turn" class="turn"></div><div class="score"><div><div id="white-name" class="muted">白</div><strong id="white-score">2</strong></div><span class="color-stone white"></span></div></div><div id="board" class="board" aria-label="8×8オセロ盤"></div><div class="row spread game-actions"><label><input type="checkbox" id="icons" checked> 石のアイコンを表示</label><button id="live" hidden>最新の盤面</button></div><div id="replay" class="replay-row" hidden><button id="prev" aria-label="前の手">◀</button><input id="step" type="range" min="0" value="0" aria-label="棋譜の手数"><span id="step-text"></span><button id="next" aria-label="次の手">▶</button></div><p id="game-status" role="status"></p><div class="row" style="margin-bottom:10px"><button id="join" class="primary" hidden>この対戦に参加する</button><button id="leave" hidden>参加をやめる</button></div><div id="result-actions" class="row" hidden><button class="primary" id="result-share">BAND用結果をコピー</button><button id="rematch">先後交代で再戦</button></div></div>
 <div><div class="panel"><h2>キャラクター別の保有石</h2><div id="ownership" class="stone-grid"></div><p class="muted">石を置いた人・最後に裏返した人のアイコンが表示されます。初期の4石は無所属です。</p></div><div class="panel"><h2>着手履歴</h2><div id="moves" class="history"></div></div></div></div></section>
-<footer>共有盤面はオンライン保存されます。キャラクター選択は本人認証ではありません。</footer></main><script type="module">
+<footer>盤面・棋譜・対戦履歴・戦績・大会はFirebaseに共有保存され、端末を変えても同じURLから閲覧できます。キャラクター選択・参加リンク・前回の対戦へのショートカットは端末内に保存されます。参加リンクは誤操作防止用で、本人認証・サーバー側のアクセス制限ではありません。</footer></main><script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 const MEMBERS=['斑','發','翠','景','蛍','昏','佑'];
@@ -97,10 +106,16 @@ function replay(m,step){
  }
  return {board,owners};
 }
-function result(m){const [b,w]=counts(m.board);return {b,w,winner:b===w?0:b>w?BLACK:WHITE};}
+function result(m){const [b,w]=counts(m.board);return {b,w,winner:m.resolution==='void'?null:m.resolution==='forfeit'?m.awardedTo:b===w?0:b>w?BLACK:WHITE};}
+function conclude(m,kind,color,revision,now){
+ if(!m||m.status!=='playing'||!m.tournament||m.revision!==revision||!['void','forfeit'].includes(kind)||kind==='forfeit'&&![BLACK,WHITE].includes(color))return;
+ return {...m,status:'finished',resolution:kind,...(kind==='forfeit'?{awardedTo:color}:{}),updatedAt:now};
+}
+const resultText=m=>m.resolution==='void'?'打ち切り（勝敗なし）':m.resolution==='forfeit'?memberName(m.awardedTo===BLACK?m.black:m.white)+'の不戦勝':counts(m.board).join(' − ');
 function summary(m){
  const {b,w,winner}=result(m);
- const head=m.mode==='duel'?memberName(m.black)+'（黒） vs '+memberName(m.white)+'（白）':'NT自由参加対戦';
+ const head=m.mode==='duel'?memberName(m.black)+'（黒） vs '+memberName(m.white)+'（白）':'NTみんなでオセロ';
+ if(m.resolution)return head+'\n'+resultText(m)+'｜終了時の盤面 黒 '+b+' − 白 '+w+'\n'+m.revision+'手';
  return head+'\n黒 '+b+' − 白 '+w+'｜'+(winner?(m.mode==='duel'?memberName(winner===BLACK?m.black:m.white):winner===BLACK?'黒':'白')+'の勝ち':'引き分け')+'\n'+m.revision+'手';
 }
 function roundRobin(ids){
@@ -123,10 +138,10 @@ function memberStats(matches,ids=MEMBERS.map((_,i)=>i+1)){
  for(const m of matches){
   if(m.status!=='finished')continue;
   for(const e of history(m)){const s=byId.get(e.member);if(s){s.moves++;s.flipped+=e.flipped;}}
-  if(m.mode!=='duel')continue;
+  if(m.mode!=='duel'||m.resolution==='void')continue;
   const {b,w,winner}=result(m);
   for(const [id,color,delta] of [[m.black,BLACK,b-w],[m.white,WHITE,w-b]]){
-   const s=byId.get(id);if(!s)continue;s.played++;s.diff+=delta;
+   const s=byId.get(id);if(!s)continue;s.played++;if(m.resolution!=='forfeit')s.diff+=delta;
    if(winner===0){s.draws++;s.points++;}else if(winner===color){s.wins++;s.points+=3;}else{s.losses++;}
   }
  }
@@ -152,6 +167,39 @@ let hub={},ready=false,connected=false,busy=false,view='lobby',selected='',step=
 const readLocal=key=>{try{return localStorage.getItem(key)}catch{return null}};
 const writeLocal=(key,val)=>{try{localStorage.setItem(key,val)}catch{}};
 let member=Number(readLocal('nt-othello-member'))||0;if(!validMember(member))member=0;
+// Participation links prevent accidental use of the public UI; the existing Firebase
+// rules are not an authentication boundary. Never store raw invitation keys in Firebase.
+const credentials=new Map(),joined=new Map();
+let pendingInvite=null,accepting=false;
+const accessKey=(scope,kind)=>'nt-othello-credential-'+scope+'-'+kind;
+const validSecret=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+async function credential(key){
+ if(!validSecret(key))return null;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
+ return {key,hash:[...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('')};
+}
+const newCredential=()=>credential([...crypto.getRandomValues(new Uint8Array(32))].map(n=>n.toString(16).padStart(2,'0')).join(''));
+function saveCredential(scope,kind,c){if(!c)return;const k=accessKey(scope,kind);credentials.set(k,c);writeLocal(k,JSON.stringify(c));}
+function getCredential(scope,kind){const k=accessKey(scope,kind);if(credentials.has(k))return credentials.get(k);try{const c=JSON.parse(readLocal(k));if(validSecret(c?.key)&&validSecret(c?.hash)){credentials.set(k,c);return c;}}catch{}return null;}
+function policy(data,id,m){const scope=m?.tournament||id;const source=m?.tournament?data.tournaments?.[scope]:m;return {scope,joinHash:source?.joinHash};}
+function validInvite(data,id,m){const p=policy(data,id,m);return !p.joinHash||getCredential(p.scope,'join')?.hash===p.joinHash;}
+function mayJoin(m){return !!m&&validMember(member)&&(m.mode==='free'||member===m.black||member===m.white)&&validInvite(hub,selected,m);}
+function participant(m){return mayJoin(m)&&joined.get(selected)===member;}
+function canHost(t,id){return !!t?.hostHash&&getCredential(id,'host')?.hash===t.hostHash;}
+function inviteUrl(type,id,key,kind='join'){const u=new URL(urlFor(type,id));u.hash=new URLSearchParams({[kind]:key}).toString();return u.href;}
+async function acceptInvite(){
+ if(!ready||!pendingInvite||accepting)return;
+ const current=pendingInvite;
+ const m=current.type==='match'?match(current.id):null,t=current.type==='tournament'?tour(current.id):null;
+ if(current.type==='match'&&!m||current.type==='tournament'&&!t)return;
+ const scope=m?policy(hub,current.id,m).scope:current.id,expected=current.kind==='host'?t?.hostHash:m?policy(hub,current.id,m).joinHash:t?.joinHash;
+ accepting=true;
+ try{const c=await credential(current.key);if(pendingInvite!==current)return;
+  if(c&&expected&&c.hash===expected){saveCredential(scope,current.kind,c);notify(current.kind==='host'?'主催者リンクを確認しました。':'参加リンクを確認しました。キャラクターを選んで参加してください。');}
+  else notify('参加・主催者リンクを確認できません。観戦のみできます。');
+ }catch{notify('参加リンクを確認できませんでした。');}
+ finally{accepting=false;if(pendingInvite===current){pendingInvite=null;if(view===current.type&&selected===current.id)window.history.replaceState({},'',urlFor(view,selected));render();}else if(pendingInvite)void acceptInvite();}
+}
 $('icons').checked=readLocal('nt-othello-icons')!=='0';
 const avatar=id=>{const img=document.createElement('img');img.className='avatar';img.src=ICONS[id-1];img.alt=memberName(id);return img;};
 function element(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -159,7 +207,7 @@ function notify(text){$('notice').textContent=text;}
 const matches=()=>Object.entries(hub.matches||{});
 const match=id=>hub.matches?.[id];
 const tour=id=>hub.tournaments?.[id];
-const label=m=>m.mode==='free'?'自由参加':memberName(m.black)+'（黒）vs '+memberName(m.white)+'（白）';
+const label=m=>m.mode==='free'?'みんなでオセロ':memberName(m.black)+'（黒）vs '+memberName(m.white)+'（白）';
 const day=ms=>new Date(ms).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const idGen=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
 const canWrite=()=>ready&&connected&&!busy;
@@ -171,7 +219,10 @@ function setView(type,id='',push=true){
  if(type==='match')writeLocal('nt-othello-last',id);
  render();
 }
-function parseLocation(){const p=new URLSearchParams(location.search);const m=p.get('match'),t=p.get('tournament');if(m&&/^[a-f0-9]{16}$/.test(m)){setView('match',m,false);}else if(t&&/^[a-f0-9]{16}$/.test(t)){setView('tournament',t,false);}else setView('lobby','',false);}
+function parseLocation(){const p=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));const m=p.get('match'),t=p.get('tournament');let type='lobby',id='';
+ if(m&&/^[a-f0-9]{16}$/.test(m)){type='match';id=m;}else if(t&&/^[a-f0-9]{16}$/.test(t)){type='tournament';id=t;}
+ const kind=h.has('host')?'host':'join',key=h.get(kind);pendingInvite=type!=='lobby'&&key?{type,id,kind,key}:null;setView(type,id,false);void acceptInvite();
+}
 window.addEventListener('popstate',parseLocation);
 async function copy(text){try{await navigator.clipboard.writeText(text);notify('コピーしました。BANDに貼り付けられます。');}catch{window.prompt('コピーしてください',text);}}
 async function transact(fn){
@@ -180,34 +231,42 @@ async function transact(fn){
  try{
   let res=await runTransaction(hubRef,data=>fn(data||{}),{applyLocally:false});
   if(!res.committed){notify('ほかの操作が先に反映されたか、条件が変わりました。最新の状態を確認してください。');return false;}
-  hub=res.snapshot.val()||{};return true;
+  return true;
  }catch(e){notify('保存できませんでした。通信またはFirebaseのアクセス設定を確認してください。');console.error(e);return false;}
  finally{busy=false;refreshControls();render();}
+}
+function syncMemberSides(){
+ const m=view==='match'?match(selected):null;
+ for(const [i,b] of [...$('members').children].entries()){
+  const id=i===7?0:i+1,side=m?.mode==='duel'&&id?(id===m.black?'black':id===m.white?'white':''):'';
+  b.querySelector('.side-label')?.remove();delete b.dataset.side;
+  if(side){b.dataset.side=side;b.append(element('span',side==='black'?'黒・先手':'白・後手','side-label'));}
+ }
 }
 function renderMembers(){
  const wrap=$('members');wrap.replaceChildren();
  for(let i=1;i<=8;i++){
   const id=i===8?0:i,b=element('button',undefined,'member');b.type='button';b.setAttribute('aria-pressed',String(member===id));b.append(id?avatar(id):element('span','🍿','observer'),element('span',id?memberName(id):'観戦'));
-  b.onclick=()=>{member=id;writeLocal('nt-othello-member',id);renderMembers();renderGame();};wrap.append(b);
- }
+  b.onclick=()=>{if(member!==id)joined.delete(selected);member=id;writeLocal('nt-othello-member',id);renderMembers();renderGame();};wrap.append(b);
+ }syncMemberSides();
 }
 for(const color of ['black','white']){const select=$(color);for(let i=1;i<=7;i++){const opt=element('option',memberName(i));opt.value=i;select.append(opt);}select.value=color==='black'?1:2;}
 for(let i=1;i<=7;i++){const label=element('label');const input=document.createElement('input');input.type='checkbox';input.value=i;input.checked=true;label.append(input,' '+memberName(i));$('tournament-members').append(label);}
-function create(mode){
- const id=idGen(),now=Date.now();let m;
- try{m=createMatch(mode,Number($('black').value),Number($('white').value),now);}catch(e){notify(e.message);return;}
- transact(data=>data.matches?.[id]?undefined:{...data,matches:{...data.matches,[id]:m}}).then(ok=>{if(ok)setView('match',id);});
+async function create(mode){
+ const id=idGen(),now=Date.now();let m,c;
+ try{m=createMatch(mode,Number($('black').value),Number($('white').value),now);c=await newCredential();m.joinHash=c.hash;}catch(e){notify(e.message);return;}
+ if(await transact(data=>data.matches?.[id]?undefined:{...data,matches:{...data.matches,[id]:m}})){saveCredential(id,'join',c);setView('match',id);notify('参加リンクをコピーしてNTメンバーに共有してください。観戦リンクは着手できません。');}
 }
 $('free-create').onclick=()=>create('free');$('duel-create').onclick=()=>create('duel');
 $('tournament-create').onclick=async()=>{
  const ids=[...$('tournament-members').querySelectorAll('input:checked')].map(x=>Number(x.value));if(ids.length<2){notify('2人以上を選んでください。');return;}
  const tid=idGen(),now=Date.now(),fixtures={},newMatches={};
  for(const p of roundRobin(ids)){const mid=idGen();fixtures[mid]={round:p.round};newMatches[mid]=createMatch('duel',p.black,p.white,now,tid);}
- const t={players:ids,fixtures,createdAt:now};
- if(await transact(data=>data.tournaments?.[tid]?undefined:{...data,matches:{...data.matches,...newMatches},tournaments:{...data.tournaments,[tid]:t}}))setView('tournament',tid);
+ const [c,h]=await Promise.all([newCredential(),newCredential()]);const t={players:ids,fixtures,createdAt:now,joinHash:c.hash,hostHash:h.hash};
+ if(await transact(data=>data.tournaments?.[tid]?undefined:{...data,matches:{...data.matches,...newMatches},tournaments:{...data.tournaments,[tid]:t}})){saveCredential(tid,'join',c);saveCredential(tid,'host',h);setView('tournament',tid);notify('大会を作成しました。参加リンクはメンバーへ、主催者リンクはご自身で保管してください。');}
 };
 function matchRow(id,m,extra=''){
- const b=element('button',undefined,'match-row');b.append(element('span',extra+label(m)),element('span',m.status==='finished'?counts(m.board).join(' − '):m.revision+'手｜'+(m.turn===BLACK?'黒':'白')+'の番','muted'));b.onclick=()=>setView('match',id);return b;
+ const b=element('button',undefined,'match-row');b.append(element('span',extra+label(m)),element('span',m.status==='finished'?resultText(m):m.revision+'手｜'+(m.turn===BLACK?'黒':'白')+'の番','muted'));b.onclick=()=>setView('match',id);return b;
 }
 function statTable(stats){
  const table=element('table'),head=element('tr');for(const h of ['メンバー','試合','勝','分','敗','勝点','得失石','着手','反転'])head.append(element('th',h));const thead=element('thead');thead.append(head);table.append(thead);const tbody=element('tbody');
@@ -228,23 +287,44 @@ function renderLobby(){
 function renderTournament(){
  if(view!=='tournament')return;
  const t=tour(selected);$('fixtures').replaceChildren();$('standings').replaceChildren();
- if(!t){$('tournament-title').textContent=ready?'大会が見つかりません':'読み込み中…';return;}
+ if(!t){$('tournament-invite').hidden=true;$('tournament-host').hidden=true;$('tournament-info').textContent='';$('tournament-title').textContent=ready?'大会が見つかりません':'読み込み中…';return;}
  const list=Object.entries(t.fixtures).sort((a,b)=>a[1].round-b[1].round||a[0].localeCompare(b[0]));
- $('tournament-title').textContent=day(t.createdAt)+' 総当たり戦';
+ const done=list.filter(([id])=>match(id)?.status==='finished').length;
+ $('tournament-title').textContent=day(t.createdAt)+' 個人戦リーグ '+done+'/'+list.length+'試合'+(done===list.length?'・終了':'');
+ $('tournament-invite').hidden=!t.joinHash||getCredential(selected,'join')?.hash!==t.joinHash;
+ $('tournament-host').hidden=!canHost(t,selected);
+ $('tournament-info').textContent='7日間着手がない試合は停滞と表示します。自動で勝敗は決めず、主催者が不戦勝または打ち切り（勝敗なし）を確定できます。'+(!t.hostHash?' この大会は旧方式のため主催者操作は利用できません。':'');
  $('standings').append(statTable(memberStats(list.map(([id])=>match(id)).filter(Boolean),t.players)));
- for(const [id,f] of list){const m=match(id);if(m)$('fixtures').append(matchRow(id,m,'第'+f.round+'節｜'));}
+ for(const [id,f] of list){const m=match(id);if(!m)continue;
+  const row=element('div');const stalled=m.status==='playing'&&Date.now()-m.updatedAt>=7*86400000;
+  row.append(matchRow(id,m,'第'+f.round+'節｜'+(stalled?'停滞・':'') ));
+  if(m.status==='playing'&&canHost(t,selected)){
+   const actions=element('div',undefined,'row');const select=element('select');select.setAttribute('aria-label',label(m)+'の処理');
+   for(const [v,txt] of [['','結果処理を選択'],['void','打ち切り（勝敗なし）'],['1',memberName(m.black)+' 不戦勝'],['2',memberName(m.white)+' 不戦勝']]){const o=element('option',txt);o.value=v;select.append(o);}
+   const btn=element('button','確定');btn.disabled=!canWrite();btn.onclick=()=>{if(select.value)void closeFixture(selected,id,m,select.value);};actions.append(select,btn);row.append(actions);
+  }$('fixtures').append(row);
+ }
+}
+async function closeFixture(tid,id,m,value){
+ const t=tour(tid),c=getCredential(tid,'host');if(!canHost(t,tid)||!window.confirm(label(m)+' を '+(value==='void'?'打ち切り（勝敗なし）':memberName(value==='1'?m.black:m.white)+'の不戦勝')+' として終了しますか？ 元の盤面・棋譜は保存されます。'))return;
+ const now=Date.now();await transact(data=>{const current=data.matches?.[id];if(!c||data.tournaments?.[tid]?.hostHash!==c.hash||!data.tournaments?.[tid]?.fixtures?.[id]||current?.tournament!==tid)return;
+ const next=conclude(current,value==='void'?'void':'forfeit',Number(value),m.revision,now);if(next)return {...data,matches:{...data.matches,[id]:next}};});
 }
 async function play(index,m){
  const id=selected,who=member,revision=m.revision,now=Date.now();
- if(!canPlay(m,who)||step!==null)return;
- await transact(data=>{const current=data.matches?.[id];const next=move(current,who,index,revision,now);if(!next)return;return {...data,matches:{...data.matches,[id]:next}};});
+ if(!participant(m)||!canPlay(m,who)||step!==null)return;
+ if(m.mode==='free'&&!window.confirm(memberName(who)+'として'+(m.turn===BLACK?'黒':'白')+'の石を '+String.fromCharCode(65+index%8)+(Math.floor(index/8)+1)+' に置きますか？'))return;
+ await transact(data=>{const current=data.matches?.[id];if(!current||!validInvite(data,id,current))return;const next=move(current,who,index,revision,now);if(!next)return;return {...data,matches:{...data.matches,[id]:next}};});
 }
 function renderGame(){
  if(view!=='match')return;
  const m=match(selected);$('board').replaceChildren();$('moves').replaceChildren();$('ownership').replaceChildren();
- if(!m){$('game-status').textContent=ready?'対戦が見つかりません':'読み込み中…';$('result-actions').hidden=true;$('replay').hidden=true;$('turn').textContent='';return;}
+ if(!m){$('invite').hidden=true;$('join').hidden=true;$('leave').hidden=true;$('game-status').textContent=ready?'対戦が見つかりません':'読み込み中…';$('result-actions').hidden=true;$('replay').hidden=true;$('turn').textContent='';return;}
  const hist=history(m);if(step!==null)step=Math.min(step,hist.length);
- const state=step===null?m:replay(m,step),[b,w]=counts(state.board),isLive=step===null,allowed=isLive&&canPlay(m,member)&&canWrite(),hints=new Set(allowed?legal(m.board,m.turn):[]);
+ const state=step===null?m:replay(m,step),[b,w]=counts(state.board),isLive=step===null,allowed=isLive&&participant(m)&&canPlay(m,member)&&canWrite(),hints=new Set(allowed?legal(m.board,m.turn):[]);
+ const access=policy(hub,selected,m);
+ $('invite').hidden=!access.joinHash||getCredential(access.scope,'join')?.hash!==access.joinHash;
+ $('join').hidden=m.status!=='playing'||!mayJoin(m)||participant(m);$('leave').hidden=!participant(m);
  $('match-title').textContent=label(m);$('black-name').textContent=m.mode==='duel'?memberName(m.black)+'・黒':'黒';$('white-name').textContent=m.mode==='duel'?memberName(m.white)+'・白':'白';
  $('black-score').textContent=b;$('white-score').textContent=w;
  $('turn').textContent=!isLive?'棋譜再生':m.status==='finished'?'対戦終了':(m.turn===BLACK?'黒':'白')+'の手番';
@@ -259,26 +339,32 @@ function renderGame(){
  for(const [i,e] of hist.entries()){const line=element('div',String(i+1).padStart(2,'0')+' '+memberName(e.member)+'｜'+(e.color===BLACK?'黒':'白')+' '+String.fromCharCode(65+e.index%8)+(Math.floor(e.index/8)+1)+'・反転 '+e.flipped+(e.passed?'（相手パス）':''));$('moves').append(line);}
  if(!hist.length)$('moves').append(element('p','まだ着手されていません','muted'));
  $('replay').hidden=!hist.length;$('step').max=hist.length;$('step').value=isLive?hist.length:step;$('step-text').textContent=(isLive?hist.length:step)+' / '+hist.length;$('prev').disabled=Number($('step').value)===0;$('next').disabled=Number($('step').value)===hist.length;$('live').hidden=isLive;
- $('result-actions').hidden=m.status!=='finished';$('rematch').hidden=!!m.tournament;$('rematch').textContent=m.nextMatch?'再戦の盤面を開く':m.mode==='duel'?'先後交代で再戦':'自由参加で再戦';
- $('game-status').textContent=!isLive?'過去の盤面を表示中':m.status==='finished'?summary(m).split('\n')[1]:!connected?'接続待ち…':allowed?'着手するマスを選んでください':member===0?'観戦中':'他のメンバーの手番です';
+ $('result-actions').hidden=m.status!=='finished';$('rematch').hidden=!!m.tournament||!validInvite(hub,selected,m);$('rematch').textContent=m.nextMatch?'再戦の盤面を開く':m.mode==='duel'?'先後交代で再戦':'みんなでオセロを再戦';
+ $('game-status').textContent=!isLive?'過去の盤面を表示中':m.status==='finished'?summary(m).split('\n')[1]:!connected?'接続待ち…':allowed?'着手するマスを選んでください':!validInvite(hub,selected,m)?'観戦中｜着手には参加リンクが必要です':member===0?'観戦中｜キャラクターを選択してください':!mayJoin(m)?'観戦中｜この対戦の参加メンバーではありません':!participant(m)?(access.joinHash?'観戦中｜参加ボタンを押すと着手できます':'旧方式の対戦｜参加ボタンを押すと着手できます'):'他のメンバーの手番です';
 }
 function render(){
- $('lobby').hidden=view!=='lobby';$('game').hidden=view!=='match';$('tournament').hidden=view!=='tournament';refreshControls();renderLobby();renderTournament();renderGame();
+ $('lobby').hidden=view!=='lobby';$('game').hidden=view!=='match';$('tournament').hidden=view!=='tournament';refreshControls();syncMemberSides();renderLobby();renderTournament();renderGame();
 }
+$('home').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setView('lobby');};
 $('back').onclick=()=>{const m=match(selected);if(m?.tournament)setView('tournament',m.tournament);else setView('lobby');};
 $('tournament-back').onclick=()=>setView('lobby');
 $('share').onclick=()=>copy(urlFor('match',selected));$('tournament-share').onclick=()=>copy(urlFor('tournament',selected));
+$('join').onclick=()=>{const m=match(selected);if(m?.status==='playing'&&mayJoin(m)){joined.set(selected,member);renderGame();}};
+$('leave').onclick=()=>{joined.delete(selected);renderGame();};
+$('invite').onclick=()=>{const m=match(selected);if(!m)return;const p=policy(hub,selected,m),c=getCredential(p.scope,'join');if(c&&c.hash===p.joinHash)copy(inviteUrl('match',selected,c.key));};
+$('tournament-invite').onclick=()=>{const t=tour(selected),c=getCredential(selected,'join');if(c&&c.hash===t?.joinHash)copy(inviteUrl('tournament',selected,c.key));};
+$('tournament-host').onclick=()=>{const t=tour(selected),c=getCredential(selected,'host');if(canHost(t,selected)&&window.confirm('このリンクから大会の終了処理ができます。BANDなどへ共有せず、ご自身で保管してください。'))copy(inviteUrl('tournament',selected,c.key,'host'));};
 $('result-share').onclick=()=>{const m=match(selected);if(m?.status==='finished')copy(summary(m)+'\n'+urlFor('match',selected));};
 $('icons').onchange=()=>{writeLocal('nt-othello-icons',$('icons').checked?'1':'0');renderGame();};
 function gotoStep(n){const m=match(selected);if(!m)return;step=Math.max(0,Math.min(history(m).length,n));renderGame();}
 $('step').oninput=()=>gotoStep(Number($('step').value));$('prev').onclick=()=>gotoStep(Number($('step').value)-1);$('next').onclick=()=>gotoStep(Number($('step').value)+1);$('live').onclick=()=>{step=null;renderGame();};
 $('rematch').onclick=async()=>{
- const old=selected,m=match(old);if(!m||m.status!=='finished'||m.tournament)return;if(m.nextMatch){setView('match',m.nextMatch);return;}
- const id=idGen(),now=Date.now(),next=createMatch(m.mode,m.white,m.black,now);
- if(await transact(data=>{const current=data.matches?.[old];if(!current||current.status!=='finished'||current.nextMatch||data.matches[id])return;return {...data,matches:{...data.matches,[old]:{...current,nextMatch:id},[id]:next}};}))setView('match',id);
+ const old=selected,m=match(old);if(!m||m.status!=='finished'||m.tournament||!validInvite(hub,old,m))return;const c=getCredential(old,'join');if(m.nextMatch){if(c&&match(m.nextMatch)?.joinHash===c.hash)saveCredential(m.nextMatch,'join',c);setView('match',m.nextMatch);return;}
+ const id=idGen(),now=Date.now(),next=createMatch(m.mode,m.white,m.black,now),nc=c||await newCredential();next.joinHash=nc.hash;
+ if(await transact(data=>{const current=data.matches?.[old];if(!current||current.status!=='finished'||current.nextMatch||data.matches[id]||!validInvite(data,old,current))return;return {...data,matches:{...data.matches,[old]:{...current,nextMatch:id},[id]:next}};})){saveCredential(id,'join',nc);setView('match',id);}
 };
 onValue(ref(db,'.info/connected'),s=>{connected=s.val()===true;$('connection').textContent=connected?(ready?'接続済み':'読み込み中…'):'再接続中…';render();});
-onValue(hubRef,s=>{hub=s.val()||{};ready=true;$('connection').textContent=connected?'接続済み':'再接続中…';render();},err=>{ready=false;$('connection').textContent='アクセスエラー';notify('NT共有盤面の読み込みに失敗しました。Firebaseの設定を確認してください。');console.error(err);render();});
+onValue(hubRef,s=>{hub=s.val()||{};ready=true;$('connection').textContent=connected?'接続済み':'再接続中…';render();void acceptInvite();},err=>{ready=false;$('connection').textContent='アクセスエラー';notify('NT共有盤面の読み込みに失敗しました。Firebaseの設定を確認してください。');console.error(err);render();});
 renderMembers();parseLocation();
 
 </script></body></html>
