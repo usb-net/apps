@@ -7,8 +7,9 @@
 body{background:radial-gradient(ellipse at 12% 0%,#29304e 0%,transparent 42%),radial-gradient(ellipse at 95% 15%,#173a37 0%,transparent 37%),linear-gradient(155deg,#111522,#141c26 58%,#101720);background-attachment:fixed}
 main{padding-top:26px}header{padding:12px 2px 19px;border-bottom:1px solid #75889438;margin-bottom:21px;gap:12px}
 h1{display:flex;align-items:center;gap:13px;color:#f4ead5;font-size:1.85rem;font-weight:760;letter-spacing:.06em}
-h1:before{content:"";width:40px;height:40px;flex:none;border-radius:50%;background:linear-gradient(135deg,#f6e8cb 0 49%,#19212c 50%);border:2px solid #e4c98f;box-shadow:0 0 20px #bdc6ad45,inset 0 0 6px #0009;transform:rotate(-12deg)}
-header a{font-size:.82rem;border:1px solid #637582;border-radius:999px;padding:8px 12px;color:#d5e5e5;text-decoration:none}
+h1 a:before{content:"";width:40px;height:40px;flex:none;border-radius:50%;background:linear-gradient(135deg,#f6e8cb 0 49%,#19212c 50%);border:2px solid #e4c98f;box-shadow:0 0 20px #bdc6ad45,inset 0 0 6px #0009;transform:rotate(-12deg)}
+h1 a{display:flex;align-items:center;gap:inherit;color:inherit;text-decoration:none}h1 a:hover{text-decoration:none;filter:brightness(1.1)}
+header .legacy-link{font-size:.82rem;border:1px solid #637582;border-radius:999px;padding:8px 12px;color:#d5e5e5;text-decoration:none}
 .panel{background:linear-gradient(145deg,#252d3b,#18202d 75%);border:1px solid #66778945;border-radius:16px;padding:18px;box-shadow:0 8px 28px #080b1250;position:relative}
 h2{font-size:1.05rem;letter-spacing:.04em;color:#f5e7cb;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 h2:before{content:"";width:4px;height:16px;background:linear-gradient(#8cddc4,#d3b976);border-radius:3px;flex:none}
@@ -35,7 +36,7 @@ button.primary:hover{filter:brightness(1.08)}
 .cell{background:#27634b}.cell:nth-child(2n){background:#2a694f}.cell.legal:not(:disabled):hover{background:#3b8c68}
 .disc img{border:1px solid #b9cfbf70}.stone-grid{gap:9px}.stone-stat{background:#293647;border:1px solid #687d9044;padding:5px;border-radius:8px;justify-content:center}
 th{color:#e5d9bf}.winner{color:#e2c384}.notice{color:#b2e3da}
-@media(max-width:670px){main{padding:14px 10px}header{padding:8px 1px 12px;margin-bottom:14px}h1{font-size:1.4rem;gap:8px}h1:before{width:30px;height:30px}header a{font-size:.72rem;padding:6px 9px}.panel{padding:13px;border-radius:13px}.member-picker{gap:7px}.member{padding:7px 3px}.member .avatar,.observer{width:51px;height:51px}.observer{font-size:1.65rem}.sections{gap:10px}.board{border-width:3px;gap:1px}.scoreboard{padding:8px}.stone-stat{padding:3px}}
+@media(max-width:670px){main{padding:14px 10px}header{padding:8px 1px 12px;margin-bottom:14px}h1{font-size:1.4rem;gap:8px}h1 a:before{width:30px;height:30px}header .legacy-link{font-size:.72rem;padding:6px 9px}.panel{padding:13px;border-radius:13px}.member-picker{gap:7px}.member{padding:7px 3px}.member .avatar,.observer{width:51px;height:51px}.observer{font-size:1.65rem}.sections{gap:10px}.board{border-width:3px;gap:1px}.scoreboard{padding:8px}.stone-stat{padding:3px}}
 @media(prefers-reduced-motion:reduce){.member{transition:none}.member:hover{transform:none}}
 
 /* Fixed sides are shown only in duels; free play has no individual side. */
@@ -46,7 +47,7 @@ th{color:#e5d9bf}.winner{color:#e2c384}.notice{color:#b2e3da}
 .member[data-side="white"] .avatar{background:#d6d4cc;border-color:#9c9e9e}
 .member .side-label{font-size:.68rem;line-height:1.1;font-weight:700;letter-spacing:.06em}
 </style></head><body><main>
-<header><h1>NT オセロ</h1><a href="othello.html">従来の2人対戦</a></header>
+<header><h1><a id="home" href="nt-othello.html" aria-label="NT オセロ・TOPに戻る">NT オセロ</a></h1><a class="legacy-link" href="othello.html">従来の2人対戦</a></header>
 <section class="panel"><div class="row spread"><h2>キャラクター</h2><span id="connection" class="muted" role="status">接続中…</span></div><div id="members" class="member-picker"></div><p class="muted">観戦は誰でも可能です。新しい対戦への着手には参加リンクとキャラクターの選択が必要です。</p><div id="notice" class="notice" role="status" aria-live="polite"></div></section>
 <section id="lobby">
 <div class="sections"><div class="panel"><h2>新しい対戦</h2><button class="primary" id="free-create">みんなでオセロを始める</button><p class="muted">7人で1つの盤面を共有。暇な人が1手ずつ打っていきます。</p><div class="formline"><select id="black" aria-label="黒・先手"></select><select id="white" aria-label="白・後手"></select></div><button id="duel-create">2人対戦を始める</button></div>
@@ -344,6 +345,7 @@ function renderGame(){
 function render(){
  $('lobby').hidden=view!=='lobby';$('game').hidden=view!=='match';$('tournament').hidden=view!=='tournament';refreshControls();syncMemberSides();renderLobby();renderTournament();renderGame();
 }
+$('home').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setView('lobby');};
 $('back').onclick=()=>{const m=match(selected);if(m?.tournament)setView('tournament',m.tournament);else setView('lobby');};
 $('tournament-back').onclick=()=>setView('lobby');
 $('share').onclick=()=>copy(urlFor('match',selected));$('tournament-share').onclick=()=>copy(urlFor('tournament',selected));
